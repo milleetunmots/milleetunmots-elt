@@ -160,6 +160,7 @@ correspondre à personne.
 | Spec | Dossier | Dashboard |
 |---|---|---|
 | `accompagnantes.yml` | `Claude/Accompagnantes` | [119](https://metabase.1001mots.org/dashboard/119) |
+| `accompagnantes_v2.yml` | `Claude/Accompagnantes v2` | [123](https://metabase.1001mots.org/dashboard/123) |
 | `fidelity.yml` | `Claude/Suivi Fidelity` | [118](https://metabase.1001mots.org/dashboard/118) |
 | `suivi_projet.yml` | `Claude/Suivi de projet` | [120](https://metabase.1001mots.org/dashboard/120) |
 | `suivi_projet_v2.yml` | `Claude/Suivi de projet v2` | [124](https://metabase.1001mots.org/dashboard/124) |

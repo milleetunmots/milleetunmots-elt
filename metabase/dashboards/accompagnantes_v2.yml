@@ -1,0 +1,2815 @@
+# Dashboard des accompagnantes, deuxieme version : le programme vu par ses
+# mecenes dans le premier onglet, ses propres chiffres et de quoi les faire
+# bouger dans le second.
+#
+# POURQUOI UN SECOND DASHBOARD. Demande du 2026-11-10 : garder le 119
+# (accompagnantes.yml) tel qu'il est, et construire celui-ci a cote. Les deux
+# vivent chacun dans leur dossier ; rien ici n'ecrit dans Claude/Accompagnantes.
+# Les sept cartes de l'onglet « Mes statistiques » sont RECOPIEES de
+# accompagnantes.yml, SQL identique : une correction faite la-bas doit etre
+# reportee ici a la main, il n'y a pas de mecanisme d'inclusion entre specs.
+#
+# DOUZE MOIS PARTOUT, ET AUCUN FILTRE DE PERIODE (demande du 2026-11-10). Le
+# dashboard Mecenes et Partenaires (86) porte vingt-deux filtres ; celui-ci
+# n'en reprend aucun. Chaque carte fixe sa fenetre dans son SQL. Le seul filtre
+# du dashboard est « Accompagnante », qui ne touche que le second onglet : sans
+# lui « Mes statistiques » n'aurait pas de « moi ». La periode est dite une
+# seule fois, dans le nom des deux onglets (« ... (12 mois) ») : le bandeau
+# « Les douze derniers mois » en tete d'onglet, empile sur le titre du premier
+# bloc, a ete retire le 2026-11-10.
+#
+# LE FILTRE EST POSE PAR LE FRONT (dit le 2026-11-10). L'application qui
+# affiche le dashboard positionne elle-meme « accompagnante » (le slug du
+# filtre ; la valeur est l'adresse mail, celle de super_table.supporter_name).
+# Le dashboard ne porte donc aucune consigne du type « choisir mon adresse » :
+# le bandeau qui la donnait en tete du second onglet a ete retire.
+#
+# L'ONGLET 1 EST UN PANACHE DU DASHBOARD MECENES (86), PAS SA COPIE. Les cartes
+# du 86 sont des questions construites a la souris sur fact.mecene, fact.books,
+# fact.sms, fact.workshop_followup et fact.super_table ; elles sont reecrites
+# ici en SQL natif, meme table et meme definition, avec la fenetre de douze
+# mois en plus. Un ecart assume avec le 86 : LES APPELS SONT COMPTES PAR
+# FAMILLE x SESSION, pas par enfant. Le 86 lit fact.calls_from_cs, a la maille
+# enfant : une fratrie y compte deux appels. Ici un appel est un appel (regle 2
+# de la skill analyse-cohorte), et les deux cartes d'appels reprennent le
+# calcul du dashboard 119.
+#
+# LES QUATRE TAUX D'ENGAGEMENT DU 86 NE SONT PLUS AFFICHES (bloc retire le
+# 2026-11-10, a la demande) : activation, retention a six mois, nouvelles
+# habitudes, satisfaction. Leur SQL reste dans les quatre questions archivees
+# du dossier (cartes 1661 a 1664). Si on les remet, deux regles a garder :
+#   - MAILLE FAMILLE. Le 86 les calcule sur les lignes de super_table (une par
+#     enfant) tout en les nommant « % de familles ». Ecart mesure le
+#     2026-11-10 : 0,1 point au plus sur chacun.
+#   - COHORTES MURES SEULEMENT. Le 86 demande au lecteur de choisir lui-meme
+#     les cohortes assez anciennes ; sans filtre, c'est le SQL qui doit le
+#     faire : activation = cohortes dont l'appel 1 s'est clos dans les douze
+#     derniers mois ; satisfaction = cohortes passees par leur 18e semaine ;
+#     retention et nouvelles habitudes = cohortes passees par leur 26e semaine.
+#     Une cohorte trop jeune fait tomber la retention a zero (0,8 % sur les
+#     cohortes de l'ete 2026 lues trop tot).
+#
+# CE QUI N'A PAS ETE REPRIS DU 86, et pourquoi : les decompositions annee n-1 /
+# n / n+1 (logique de reporting financeur, sans objet pour une accompagnante),
+# la repartition par code postal et l'onglet Territoires (ils ne valent que
+# filtres), l'ancien indicateur « nouvelles habitudes [OLD] », et les
+# camemberts de raisons d'inscription dont le 86 dit lui-meme de ne pas lire
+# les pourcentages -- la carte d'ici calcule directement la part des familles
+# qui citent chaque raison.
+#
+# LES VERBATIMS NE SONT PAS REPRIS (retires le 2026-11-10, a la demande). La
+# table fact.super_table_anonymised_flatten n'est pas alimentee en continu :
+# une liste « des paroles les plus recentes » y vieillit sans le dire. Ne pas
+# la remettre tant que la table n'est pas rafraichie regulierement.
+#
+# UN VOCABULAIRE DE TERRAIN, PAS DE TABLEAU DE BORD D'ENTREPRISE (retour du
+# 2026-11-10 : « un titre plus humain, moins oriente startup »). Le dashboard
+# s'appelait « ... le programme, mes chiffres, mes leviers ». Le mot « levier »
+# reste dans cette spec et dans les noms internes des blocs, mais n'apparait
+# plus a l'ecran : les blocs s'intitulent « Ce qui aide ».
+# Deux autres formules n'ont pas ete comprises et ont ete remplacees par les
+# mots de l'application. « Famille manquee » / « rattrapee » : on dit « en
+# KO » et « jointe ». « Appels traites » / « menes en entier » : la seconde
+# etait un sous-ensemble de la premiere sans que rien le dise ; on montre
+# « appels OK » et « appels non aboutis », deux categories qui s'additionnent,
+# et le taux d'appels OK en tuile.
+# ATTENTION, RENOMMER LE DASHBOARD : l'outil le reconnait par son nom. Changer
+# « name: » ici sans renommer d'abord le dashboard dans Metabase en creerait un
+# second a cote. Renommer dans Metabase, puis ici, puis verifier que le plan
+# dit « mise a jour ».
+#
+# PEU DE TEXTE, TITRES COURTS (retour du 2026-11-10). Aucun bloc de texte dans
+# l'onglet 1 : definitions et mises en garde vivent dans la description de
+# chaque carte (le « i » au survol). Dans l'onglet 2, chaque bloc
+# de leviers tient en deux ou trois puces d'une ligne. Les titres de bloc font quelques mots. Les
+# tuiles gardent leur nom complet dans le dossier (« ... sur douze mois ») et
+# portent un titre court sur le dashboard, par card_settings / card.title : le
+# nom complet etait coupe a l'affichage.
+#
+# UNE CARTE EN BARRES HORIZONTALES NE MONTRE QUE CE QUI TIENT EN HAUTEUR. Au
+# dela, Metabase fond les dernieres lignes dans une barre « Other (n) » qui les
+# ADDITIONNE : avec quinze villes dans une carte de 8 lignes, les trois
+# dernieres formaient une barre « Other (3) » de 272 enfants, la plus longue du
+# graphique (vu a l'ecran le 2026-11-10). A la hauteur de ligne minimale de la
+# grille, une carte de 8 lignes tient 13 barres et une carte de 7 lignes en
+# tient 10 : ne pas renvoyer plus de lignes que cela dans une carte « row ».
+#
+# LES LIBELLES D'AXE HORIZONTAL RESTENT COURTS. Des qu'un libelle depasse la
+# largeur de sa barre, Metabase les met tous en biais et ils mangent le
+# graphique : « 3 Proposee par l'accompagnante » reduisait les barres a un
+# trait (vu a l'ecran le 2026-11-10). D'ou « 0 ou 1 / 2 / 3 / 4 ou plus » et
+# « 1 Le parent / 2 A deux / 3 L'accompagnante » ; le titre de l'axe porte le
+# reste. Meme logique pour les puces des blocs de texte : une ligne chacune,
+# une puce qui passe a la ligne est coupee par le bas de la carte.
+#
+# LA GEOGRAPHIE : UNE CARTE PAR REGION, LE DETAIL EN BARRES (2026-11-10). Les
+# fonds de carte de l'instance pointent presque tous sur le domaine
+# france-geojson.gregoiredavid.fr, qui ne repond plus : /api/geojson/<cle>
+# renvoie 400 pour « France departements », « Ile de France departements » et
+# tous les fonds par commune. Un seul se charge encore, « France » (les treize
+# regions metropolitaines, cle 44813d6a-...), parce qu'il lit le meme depot
+# sur raw.githubusercontent.com. La carte est donc par REGION, deduite du
+# departement dans le SQL ; departements et villes restent en barres a cote.
+# Pour une carte par departement, un administrateur remplace dans
+# Administration > Cartes le debut d'URL
+#   https://france-geojson.gregoiredavid.fr/repo/
+# par
+#   https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/
+# (verifie le 2026-11-10 : departements-version-simplifiee.geojson et
+# regions/ile-de-france/departements-ile-de-france.geojson y repondent). La cle
+# dashboard-claude n'a pas ce droit. Si le fond « France » est supprime puis
+# recree, sa cle change : map.region est alors a reprendre ici.
+# LA LEGENDE DE LA CARTE NE SE REGLE PAS : Metabase decoupe lui-meme les
+# tranches (k-moyennes sur les valeurs distinctes, une tranche par teinte) et
+# les libelle par leurs valeurs extremes. D'ou deux choix : la part est
+# arrondie a l'entier DANS LE SQL (sinon la legende affiche « 0.1 % - 1.7 % »),
+# et map.colors ne porte que quatre teintes (avec les cinq par defaut, deux
+# regions formaient chacune une tranche a elle seule). Legende au 2026-11-10 :
+# 0-2 %, 4-6 %, 13-14 %, 60 % et plus. Des bornes rondes choisies a la main
+# (1, 5, 10, 50) ne sont possibles qu'en remplacant la part par son seuil, ce
+# qui fausse la valeur lue au survol : ecarte.
+# Ni les noms de departement ni le rattachement departement -> region
+# n'existent dans l'entrepot ; ils sont en dur dans les cartes, listes
+# completes, et un code de departement inconnu s'affiche seul plutot que de
+# disparaitre. Les noms de ville sont saisis a la main (1 436 ecritures pour
+# 1 048 villes sur douze mois) : la carte les regroupe avant de compter, ce
+# que le camembert du 86 ne fait pas.
+#
+# L'ONGLET 2 GARDE LES SEPT CARTES DU 119 ET AJOUTE, SOUS CHAQUE BLOC, CE QUI
+# PEUT FAIRE BOUGER LA METRIQUE. Chaque levier a ete mesure avant d'etre
+# affiche (2026-11-10, douze mois glissants) ; ceux qui ne tenaient pas ont ete
+# ecartes plutot que montres :
+#   RETENU  aller au bout des trois tentatives. Par tiers d'accompagnantes
+#           selon la part de leurs familles non jointes ayant eu trois
+#           tentatives Aircall : 54 % -> 59 % d'appels OK, 88 % -> 63 %,
+#           94 % -> 68 %. r = 0,52 sur 41 accompagnantes, et le lien tient a
+#           canal egal (0,49 en PMI, 0,53 en CAF). Correlation, pas preuve.
+#   RETENU  rattraper apres un appel manque. Deux KO consecutifs = sortie
+#           automatique (skill analyse-cohorte, d18). Une famille manquee est
+#           jointe une fois sur deux a l'appel suivant, de 40 a 68 % selon
+#           l'accompagnante (40 d'entre elles, 30 familles en KO au moins).
+#   RETENU  tenir la mission jusqu'au dernier appel. 63 % de missions posees
+#           aux appels 0-1 contre 53 % aux appels 2-3 ; 20 accompagnantes sur
+#           41 perdent plus de 10 points entre les deux.
+#   RETENU  l'origine de la mission, en lecture COLLECTIVE seulement : reussie
+#           a 85-90 % quand elle vient du parent ou est construite avec lui,
+#           69 % quand elle vient de l'accompagnante (295 missions suivies).
+#   ECARTE  le creneau horaire : 28,6 a 31,4 % de conversations selon l'heure,
+#           moins de 3 points d'amplitude (d11 disait deja 5,5).
+#   ECARTE  appeler pendant le creneau reserve : aucun lien avec le taux d'OK
+#           des familles ayant pris rendez-vous (r = -0,11), et la mesure ne
+#           voit que les appels Aircall.
+#   MIS EN AVANT A LA DEMANDE (2026-11-10 : « pour joindre la famille, il faut
+#           mettre en avant la prise de RDV ») : le rendez-vous ouvre le bloc
+#           « Joindre », premiere puce et premier graphique. Ce que la donnee
+#           dit, sessions closes depuis mai 2026 : 83 % d'appels OK quand la
+#           famille a reserve, 54 % sinon (50 % si elle a recu le lien sans
+#           reserver, 61 % sans lien). Chez les 34 accompagnantes ayant au
+#           moins 20 appels sur rendez-vous, l'ecart va toujours dans ce sens.
+#           MAIS ce n'est pas un effet etabli. Les familles qui reservent sont
+#           les plus disponibles ; le taux d'OK d'ensemble n'a pas monte depuis
+#           que le lien existe (63 % contre 64-66 % l'hiver d'avant) ; et par
+#           tiers d'accompagnantes selon la part d'appels sur rendez-vous
+#           (14 / 33 / 44 %), le taux d'OK pondere ne suit pas (62,5 / 64,6 /
+#           62,5 %). Le texte affiche s'en tient au constat ; la description
+#           de la carte porte la reserve.
+#   ECARTE  le taux d'envoi du lien comme levier PERSONNEL : depuis septembre
+#           2026 l'envoi suit le tag de test A/B de la famille
+#           (ab_testing_calendly_invite_*), 100 % en mediane par accompagnante
+#           pour les familles taguees, 0 % pour les autres. La carte du 119 est
+#           conservee telle quelle ; le texte pose sous le bloc dit ce qu'il en
+#           est aujourd'hui.
+#
+# CE SUR QUOI L'ACCOMPAGNANTE PEUT AGIR POUR JOINDRE SES FAMILLES (analyse du
+# 2026-11-10 au soir, a la demande : « l'ensemble des facteurs sur lesquels une
+# accompagnante peut avoir une incidence », puis « ajoutons-les dans le dash »).
+# Douze mois, 19 770 appels a statut, 41 accompagnantes a 150 appels et plus.
+# Un « echange » y est un appel d'au moins trois minutes de conversation ; dans
+# les cartes, 190 s de duree Aircall en staging (la duree compte la sonnerie),
+# ce qui recoupe a 99,9 % la mesure fine faite sur answered_at / ended_at de la
+# table brute.
+#   RETENU  retenter. Une tentative passee sans signe prealable de la famille
+#           aboutit une fois sur cinq quel que soit son rang (20 / 15 / 21 /
+#           19 % de la deuxieme a la cinquieme). 21 % des familles en KO ont eu
+#           moins de trois appels, 60 % exactement trois. Par tiers
+#           d'accompagnantes selon la frequence d'une quatrieme tentative :
+#           60 / 61 / 71 % d'appels OK. Le nombre moyen de tentatives sur les
+#           KO predit l'ecart au portefeuille (rho 0,63 ; 0,73 d'un semestre
+#           sur l'autre). La puce « faire les trois tentatives » est devenue
+#           « tenter une fois de plus » ; la carte « Mes tentatives avant un
+#           KO » la mesure deja.
+#   RETENU  rappeler vite une famille qui a appele. 15 % des appels entrants
+#           d'avant le premier echange sont decroches ; 15 % des sessions en
+#           comptent un manque. Rappel dans l'heure : 79 % d'appels OK ;
+#           ensuite 65 % ; jamais (une sur six) : 16 %. Vrai chez 17
+#           accompagnantes sur 19 comparees a elles-memes. Carte « Mon delai de
+#           rappel quand une famille a appele ».
+#   RETENU  repondre vite aux SMS. Une session sur quatre en recoit un avant
+#           tout echange. Reponse dans l'heure 72 % d'appels OK, apres trois
+#           jours 59 % (24 accompagnantes sur 30). Carte « Mon delai de reponse
+#           aux SMS des familles ».
+#   EN PUCE SEULEMENT  retenter apres un rendez-vous sans reponse (20 % des
+#           rendez-vous ; retentee sous 24 h 63 % d'OK, jamais 36 %) : une
+#           quinzaine de cas par accompagnante, sous le seuil de 20, donc pas
+#           de carte. Et la petite mission : appel suivant OK a 71 % avec,
+#           64 % sans (31 accompagnantes sur 39) -- les familles engagees
+#           acceptent plus volontiers une mission, d'ou la formule prudente.
+#   ECARTE  l'heure et le jour (20 a 25 % d'abouties partout, samedi compris),
+#           le delai entre deux tentatives des le lendemain, le changement de
+#           demi-journee, le jour dans la fenetre, le demarrage tot, le SMS
+#           d'annonce a froid, la note de la grille qualite de l'appel
+#           precedent (65 a 67 % d'OK au suivant sur les trois tiers).
+#   NON AFFICHE  le SMS avec question apres un repondeur (deux fois plus de
+#           reponses, mais +3 points d'appels OK non significatifs), le lien
+#           de rendez-vous dans le SMS de relance (15 % reservent contre 4 %,
+#           sans gain d'OK), le message vocal (deja laisse neuf fois sur dix).
+# TROIS PIEGES DE MESURE rencontres, a ne pas refaire : comparer « SMS envoye »
+# a « aucun SMS » apres un appel sans reponse compare en fait un repondeur a un
+# parent qui a decroche (faux effet negatif de 10 points) ; « aucun SMS dans
+# les 30 minutes » ramasse les familles rappelees aussitot ; et juger une
+# relance par lien sur les seules familles sans rendez-vous revient a ne garder
+# que celles qui n'ont pas reserve.
+#
+# LES MODULES CHOISIS (onglet 1, ajout du 2026-11-10 a la demande). Un choix
+# est un « module N choisi par les parents » de la fiche de suivi (module2 a
+# module6 de super_table). Ces colonnes n'ont pas de date : chaque choix est
+# date par le jour ou le module correspondant a ete programme pour l'enfant
+# (stg children_support_modules). ATTENTION AU DECALAGE : le « module N » de la
+# fiche est le (N+1)e module programme (module_index = N + 1) -- verifie sur la
+# table brute, ou le module programme est celui de la fiche neuf fois sur dix.
+# Le modele de staging ne porte ni support_module_id ni choice_date (son
+# « module_id » est l'identifiant de la ligne, pas du module) : d'ou le passage
+# par les noms de super_table. LES MODULES SONT AFFICHES SOUS LEUR NOM (retour
+# du 2026-11-10 : « ce serait ideal si les modules avaient un nom »). La
+# premiere version regroupait les choix par theme, sous des libelles ecrits a
+# la main, et l'autre carte parlait de « Module 2 » a « Module 6 » : aucun
+# module n'etait nomme. Les modules portent maintenant le nom de
+# l'application. L'AUTRE CARTE EST UN CAMEMBERT A DEUX PARTS (retour du
+# 2026-11-10 : « je ne trouve pas ca tres intelligible », sur des barres
+# « 1er choix » a « 5e choix » donnant la part des familles qui choisissent a
+# chaque rang). Un rang de choix ne dit rien a personne et les barres ne
+# faisaient pas 100 % : on montre les deux issues, « la famille choisit » ou
+# « module par defaut », tous rangs confondus. Le detail par rang (60 % au
+# premier, 44 % au cinquieme) est dans la description.
+# UN TABLEAU « PROPOSE / CHOISI / RECU PAR DEFAUT » (retour du 2026-11-10 :
+# « j'aimerais voir les choix et reellement ce que la famille a choisi, de la
+# facon la plus explicite possible »). Le graphique des parts de choix ne
+# disait pas ce qui avait ete propose. Le tableau donne, module par module,
+# le nombre de fois ou il a ete propose, le nombre de fois ou la famille l'a
+# choisi, le rapport des deux (en vert, d'autant plus soutenu qu'il est
+# eleve) et le nombre de fois ou il a ete attribue faute de choix. C'EST LA
+# SEULE CARTE QUI LIT UNE TABLE BRUTE (MOTS_DL.MOTS_APP.
+# CHILDREN_SUPPORT_MODULES) : la liste des modules proposes
+# (available_support_module_list) et le module programme (support_module_id)
+# n'existent pas en staging. A remplacer par le modele de staging le jour ou
+# il portera ces deux colonnes. Au niveau famille x module, le choix de la
+# fiche et l'indicateur is_completed de la table brute coincident (9 325 cas
+# sur 9 363). Un module choisi sans figurer dans la liste enregistree (7 % des
+# choix) est compte comme propose, pour que « choisi » ne depasse jamais
+# « propose ». Les en-tetes de ce tableau portent des accents, comme ceux du
+# dashboard 124 : « Propose » sans accent se lisait comme un present.
+# Le camembert et le tableau excluent les modules programmes depuis moins
+# d'un mois : le choix se saisit dans les quatre semaines.
+#
+# LES LIVRES TITRE PAR TITRE (onglet 1, ajout du 2026-11-10 a la demande). Un
+# tableau titre x mois. Les tableaux croises de Metabase n'existent pas sur une
+# question SQL ; la carte renvoie trois colonnes (livre, mois, nombre) et
+# demande au tableau de les croiser (table.pivot). La colonne « Total » est une
+# fausse valeur de mois, qui se range apres les vrais. Si le croisement ne
+# s'affiche pas, la carte reste lisible en liste : titre, mois, nombre.
+#
+# LES NOTES INDIVIDUELLES DE LA GRILLE D'APPEL NE SONT PAS AFFICHEES. La carte
+# sur l'origine de la mission lit fact.aircall_analysis, mais en agregat
+# collectif. Montrer a chacune ses notes critere par critere demanderait une
+# decision qui n'est pas technique -- n'importe qui peut choisir l'adresse
+# d'une collegue dans le filtre -- et la couverture ne le permet pas encore :
+# 18 accompagnantes sur 37 ont au moins 20 appels notes avec accord.
+#
+# LES CHIFFRES CITES DANS LES TEXTES SONT DATES. Les quatre blocs de texte de
+# l'onglet 2 portent des ordres de grandeur mesures le 2026-11-10 ; ils ne se
+# recalculent pas. Les cartes posees a cote, elles, sont vivantes. Relire les
+# textes quand les cartes s'en ecartent.
+#
+# LES REGLES DE DENOMINATEUR sont celles de accompagnantes.yml et de la skill
+# analyse-cohorte : sessions terminees, statut renseigne, une ligne par
+# famille x session, enfants sans accompagnante affectee ecartes. Voir
+# l'en-tete de accompagnantes.yml, qui les detaille.
+
+name: Accompagnantes — notre programme, mes familles
+description: >
+  Deuxieme version du dashboard des accompagnantes ; la premiere (dashboard 119)
+  reste en place. Onglet 1 : un panache des chiffres rendus aux mecenes et
+  partenaires, sur les douze derniers mois, sans filtre. Onglet 2 : les chiffres
+  de l'accompagnante designee par le filtre « Accompagnante », sur douze mois,
+  face a la moyenne collective, et sous chaque bloc ce qui peut les faire
+  bouger. Les mesures d'appel portent sur les sessions TERMINEES et
+  sur les familles dont le statut d'appel est renseigne. Un appel OK est un
+  appel mene en entier. Spec : metabase/dashboards/accompagnantes_v2.yml
+
+collection: Claude/Accompagnantes v2
+database: snowflake_dw
+
+tabs:
+  - Statistiques globales (12 mois)
+  - Mes statistiques (12 mois)
+
+filters:
+  - slug: accompagnante
+    display_name: Accompagnante
+    type: string/=
+    dimension: FACT.SUPER_TABLE.SUPPORTER_NAME
+
+cards:
+
+  # ======================================================= ONGLET 1 — GLOBALES
+  # Panache du dashboard Mecenes et Partenaires (86), douze mois, sans filtre.
+
+  - name: Titre inscrits
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Inscriptions
+
+  - name: Enfants inscrits sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 1
+    col: 0
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Enfants inscrits
+    description: >
+      Enfants inscrits au programme dans les douze derniers mois, par date
+      d'inscription. Lu sur fact.mecene, comme le dashboard Mecenes et
+      Partenaires : les cohortes exclues des analyses n'y figurent pas, donc ni
+      les familles ayant refuse l'evaluation 2025.
+    visualization:
+      scalar.field: Enfants inscrits
+    sql: |
+      select count(*) as "Enfants inscrits"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -12, current_date)
+        and date_of_registration <= current_date
+
+  - name: Enfants accompagnes sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 1
+    col: 6
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Enfants accompagnes
+    description: >
+      Parmi les enfants inscrits dans les douze derniers mois, ceux qui sont
+      entres dans l'accompagnement : tous sauf le statut « non accompagne ».
+      C'est le chiffre que le dashboard Mecenes et Partenaires affiche par
+      defaut, son filtre « enfant accompagne seulement » etant coche. Un enfant
+      en attente de sa cohorte y compte deja.
+    visualization:
+      scalar.field: Enfants accompagnes
+    sql: |
+      select count(*) as "Enfants accompagnes"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -12, current_date)
+        and date_of_registration <= current_date
+        and is_accompanied
+
+  - name: Familles inscrites sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 1
+    col: 12
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Familles inscrites
+    description: >
+      Familles dont au moins un enfant a ete inscrit dans les douze derniers
+      mois. Une fratrie compte pour une famille.
+    visualization:
+      scalar.field: Familles inscrites
+    sql: |
+      select count(distinct family_id) as "Familles inscrites"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -12, current_date)
+        and date_of_registration <= current_date
+
+  - name: Enfants multilingues sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 1
+    col: 18
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Enfants multilingues
+    description: >
+      Part des enfants accompagnes qui grandissent avec une autre langue que le
+      francais a la maison, parmi ceux pour qui l'information est connue
+      (environ trois sur quatre). Enfants inscrits dans les douze derniers
+      mois. Le nombre d'enfants renseignes est en seconde colonne.
+    visualization:
+      scalar.field: Enfants multilingues
+      column_settings:
+        '["name","Enfants multilingues"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(is_multilingual)
+                   / nullif(count_if(is_multilingual_known), 0), 1) as "Enfants multilingues",
+             count_if(is_multilingual_known)                        as "Enfants renseignes"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -12, current_date)
+        and date_of_registration <= current_date
+        and is_accompanied
+
+  - name: Enfants inscrits par mois et par canal
+    tab: Statistiques globales (12 mois)
+    display: bar
+    row: 4
+    col: 0
+    size_x: 24
+    size_y: 6
+    description: >
+      Enfants inscrits chaque mois sur douze mois, selon le canal par lequel la
+      famille est arrivee : CAF, PMI, partenaire local, bouche a oreille. Le
+      canal compte pour la suite : a accompagnement egal, les familles venues
+      par la PMI et par la CAF n'ont pas le meme taux d'appels OK (une dizaine
+      de points d'ecart, skill analyse-cohorte). Le mois en cours est partiel.
+    visualization:
+      graph.dimensions: [Mois, Canal]
+      graph.metrics: [Enfants inscrits]
+      stackable.stack_type: stacked
+      graph.y_axis.title_text: enfants inscrits
+    sql: |
+      select date_trunc('month', date_of_registration)::date            as "Mois",
+             case source_channel
+                 when 'caf'           then 'CAF'
+                 when 'pmi'           then 'PMI'
+                 when 'local_partner' then 'Partenaire local'
+                 when 'bao'           then 'Bouche a oreille'
+                 when 'other'         then 'Autre'
+                 else coalesce(nullif(trim(source_channel), ''), 'Non renseigne')
+             end                                                        as "Canal",
+             count(*)                                                   as "Enfants inscrits"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -11, date_trunc('month', current_date))
+        and date_of_registration <= current_date
+      group by 1, 2
+      order by 1, 2
+
+  - name: Titre qui
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 10
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Profil des familles
+
+  - name: Age des enfants a l'inscription
+    tab: Statistiques globales (12 mois)
+    display: bar
+    row: 11
+    col: 0
+    size_x: 8
+    size_y: 7
+    description: >
+      Repartition des enfants accompagnes par tranche d'age au moment de
+      l'inscription, pour les enfants inscrits dans les douze derniers mois.
+      Maille enfant.
+    visualization:
+      graph.dimensions: [Age a l'inscription (mois)]
+      graph.metrics: [Part des enfants]
+      graph.y_axis.title_text: "%"
+      graph.show_values: true
+      graph.label_value_frequency: all
+    sql: |
+      select replace(regexp_replace(child_age_in_month, '^[A-Z]/ ', ''), ' mois', '') as "Age a l'inscription (mois)",
+             round(100.0 * count(*) / sum(count(*)) over (), 1)            as "Part des enfants",
+             count(*)                                                      as "Enfants"
+      from fact.mecene
+      where date_of_registration >= dateadd(month, -12, current_date)
+        and date_of_registration <= current_date
+        and is_accompanied
+        and child_age_in_month is not null
+      group by child_age_in_month
+      order by child_age_in_month
+
+  - name: Pourquoi les familles s'inscrivent
+    tab: Statistiques globales (12 mois)
+    display: row
+    row: 11
+    col: 8
+    size_x: 8
+    size_y: 7
+    description: >
+      Part des familles qui citent chaque raison a l'inscription, parmi celles
+      qui ont repondu a la question — le formulaire ne la pose que depuis peu,
+      environ une famille sur trois sur douze mois. Une famille peut citer
+      plusieurs raisons : les parts ne font pas 100 %. C'est la bonne lecture
+      des camemberts du dashboard Mecenes, qui comptent des occurrences et
+      demandent de refaire la division a la main.
+    visualization:
+      graph.dimensions: [Raison]
+      graph.metrics: [Part des familles]
+      graph.show_values: true
+      graph.x_axis.title_text: "% des familles ayant repondu"
+    sql: |
+      with familles as (
+          select distinct family_id
+          from fact.mecene
+          where date_of_registration >= dateadd(month, -12, current_date)
+            and date_of_registration <= current_date
+            and is_accompanied
+            and has_enrollment_reasons
+      )
+      select regexp_replace(r.reason_label, '^[A-Z]/ ', '')                         as "Raison",
+             round(100.0 * count(distinct r.family_id)
+                   / nullif((select count(*) from familles), 0), 1)                 as "Part des familles",
+             count(distinct r.family_id)                                            as "Familles"
+      from fact.family_enrollment_reasons as r
+      inner join familles on familles.family_id = r.family_id
+      group by r.reason_label
+      order by 2 desc
+
+  - name: Les langues parlees a la maison
+    tab: Statistiques globales (12 mois)
+    display: row
+    row: 11
+    col: 16
+    size_x: 8
+    size_y: 7
+    description: >
+      Les dix langues autres que le francais les plus citees par les familles
+      accompagnees, inscrites dans les douze derniers mois. Maille famille ;
+      une famille qui parle deux langues compte dans les deux.
+    visualization:
+      graph.dimensions: [Langue]
+      graph.metrics: [Familles]
+      graph.show_values: true
+    sql: |
+      with familles as (
+          select distinct family_id
+          from fact.mecene
+          where date_of_registration >= dateadd(month, -12, current_date)
+            and date_of_registration <= current_date
+            and is_accompanied
+      )
+      select l.language_label                  as "Langue",
+             count(distinct l.family_id)       as "Familles"
+      from fact.family_languages as l
+      inner join familles on familles.family_id = l.family_id
+      where l.is_language
+        and not l.is_french
+      group by 1
+      order by 2 desc
+      limit 10
+
+  - name: Titre geographie
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 18
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Geographie
+
+  - name: Enfants accompagnes par region
+    tab: Statistiques globales (12 mois)
+    display: map
+    row: 19
+    col: 0
+    size_x: 8
+    size_y: 8
+    card_settings:
+      card.title: Par region
+    description: >
+      Part des enfants accompagnes qui vivent dans chaque region, pour les
+      enfants inscrits dans les douze derniers mois. La region se deduit du
+      departement de l'adresse de la famille ; le detail par departement et par
+      ville est dans les deux cartes voisines. Regions metropolitaines
+      seulement : c'est le seul fond de carte de l'instance qui se charge
+      encore (voir l'en-tete de la spec). Parts arrondies a l'entier ; les
+      tranches de la legende sont calculees par Metabase sur ces valeurs.
+    visualization:
+      map.type: region
+      map.region: 44813d6a-78dd-39a1-8bd3-df0050b5c29b
+      map.dimension: Code region
+      map.metric: Part des enfants
+      # quatre teintes = quatre tranches au plus ; avec les cinq par defaut,
+      # deux regions formaient chacune une « tranche » a elle seule
+      map.colors: ["#D3E3F7", "#9BBFEC", "#6199E0", "#2E6BC4"]
+      column_settings:
+        '["name","Part des enfants"]':
+          suffix: " %"
+    sql: |
+      -- Rattachement departement -> region : absent de la base, donc en liste
+      -- complete ici. Le code est le code INSEE de la region, qui est la cle
+      -- du fond de carte « France » de Metabase.
+      with regions as (
+          select column1 as code, column2 as nom, split(column3, ',') as departements from values
+              ('11', 'Île-de-France',              '75,77,78,91,92,93,94,95'),
+              ('24', 'Centre-Val de Loire',        '18,28,36,37,41,45'),
+              ('27', 'Bourgogne-Franche-Comté',    '21,25,39,58,70,71,89,90'),
+              ('28', 'Normandie',                  '14,27,50,61,76'),
+              ('32', 'Hauts-de-France',            '02,59,60,62,80'),
+              ('44', 'Grand Est',                  '08,10,51,52,54,55,57,67,68,88'),
+              ('52', 'Pays de la Loire',           '44,49,53,72,85'),
+              ('53', 'Bretagne',                   '22,29,35,56'),
+              ('75', 'Nouvelle-Aquitaine',         '16,17,19,23,24,33,40,47,64,79,86,87'),
+              ('76', 'Occitanie',                  '09,11,12,30,31,32,34,46,48,65,66,81,82'),
+              ('84', 'Auvergne-Rhône-Alpes',       '01,03,07,15,26,38,42,43,63,69,73,74'),
+              ('93', 'Provence-Alpes-Côte d''Azur', '04,05,06,13,83,84'),
+              ('94', 'Corse',                      '20,2A,2B')
+      ),
+      enfants as (
+          select family_id,
+                 trim(departement) as departement
+          from fact.mecene
+          where date_of_registration >= dateadd(month, -12, current_date)
+            and date_of_registration <= current_date
+            and is_accompanied
+            and nullif(trim(departement), '') is not null
+      ),
+      total as (
+          select count(*) as enfants from enfants
+      )
+      select regions.code                                          as "Code region",
+             regions.nom                                           as "Region",
+             -- arrondi a l'entier : c'est sur ces valeurs que Metabase decoupe les
+             -- tranches de la legende, qui se lisent alors « 0 % - 2 % », « 60 % + »
+             round(100.0 * count(*) / max(total.enfants), 0)       as "Part des enfants",
+             count(*)                                              as "Enfants",
+             count(distinct enfants.family_id)                     as "Familles"
+      from enfants
+      inner join regions on array_contains(enfants.departement::variant, regions.departements)
+      cross join total
+      group by 1, 2
+      order by 3 desc
+
+  - name: Enfants accompagnes par departement
+    tab: Statistiques globales (12 mois)
+    display: row
+    row: 19
+    col: 8
+    size_x: 8
+    size_y: 8
+    card_settings:
+      card.title: Par departement
+    description: >
+      Repartition des enfants accompagnes selon le departement ou vit la
+      famille, pour les enfants inscrits dans les douze derniers mois. Les
+      douze premiers departements ; tous les autres sont regroupes sur la
+      derniere ligne, pour que les parts fassent 100 %. Le nombre d'enfants et
+      de familles est dans le tableau de donnees.
+      Le departement est celui de l'adresse de la famille — les deux premiers
+      chiffres de son code postal — et non celui de la structure qui l'a
+      inscrite : une famille inscrite par une PMI du 93 et qui habite le 95
+      compte dans le 95. Les deux different pour moins de 2 % des enfants.
+      Une trentaine de departements ne comptent qu'une poignee d'enfants : ce
+      sont le plus souvent des familles qui ont demenage, pas des territoires
+      ou le programme est deploye.
+    visualization:
+      graph.dimensions: [Departement]
+      graph.metrics: [Part des enfants]
+      graph.show_values: true
+      graph.x_axis.title_text: "% des enfants accompagnes"
+    sql: |
+      with noms as (
+          select column1 as code, column2 as nom from values
+              ('01', 'Ain'), ('02', 'Aisne'), ('03', 'Allier'), ('04', 'Alpes-de-Haute-Provence'),
+              ('05', 'Hautes-Alpes'), ('06', 'Alpes-Maritimes'), ('07', 'Ardèche'), ('08', 'Ardennes'),
+              ('09', 'Ariège'), ('10', 'Aube'), ('11', 'Aude'), ('12', 'Aveyron'),
+              ('13', 'Bouches-du-Rhône'), ('14', 'Calvados'), ('15', 'Cantal'), ('16', 'Charente'),
+              ('17', 'Charente-Maritime'), ('18', 'Cher'), ('19', 'Corrèze'), ('20', 'Corse'),
+              ('21', 'Côte-d''Or'), ('22', 'Côtes-d''Armor'), ('23', 'Creuse'), ('24', 'Dordogne'),
+              ('25', 'Doubs'), ('26', 'Drôme'), ('27', 'Eure'), ('28', 'Eure-et-Loir'),
+              ('29', 'Finistère'), ('30', 'Gard'), ('31', 'Haute-Garonne'), ('32', 'Gers'),
+              ('33', 'Gironde'), ('34', 'Hérault'), ('35', 'Ille-et-Vilaine'), ('36', 'Indre'),
+              ('37', 'Indre-et-Loire'), ('38', 'Isère'), ('39', 'Jura'), ('40', 'Landes'),
+              ('41', 'Loir-et-Cher'), ('42', 'Loire'), ('43', 'Haute-Loire'), ('44', 'Loire-Atlantique'),
+              ('45', 'Loiret'), ('46', 'Lot'), ('47', 'Lot-et-Garonne'), ('48', 'Lozère'),
+              ('49', 'Maine-et-Loire'), ('50', 'Manche'), ('51', 'Marne'), ('52', 'Haute-Marne'),
+              ('53', 'Mayenne'), ('54', 'Meurthe-et-Moselle'), ('55', 'Meuse'), ('56', 'Morbihan'),
+              ('57', 'Moselle'), ('58', 'Nièvre'), ('59', 'Nord'), ('60', 'Oise'),
+              ('61', 'Orne'), ('62', 'Pas-de-Calais'), ('63', 'Puy-de-Dôme'), ('64', 'Pyrénées-Atlantiques'),
+              ('65', 'Hautes-Pyrénées'), ('66', 'Pyrénées-Orientales'), ('67', 'Bas-Rhin'), ('68', 'Haut-Rhin'),
+              ('69', 'Rhône'), ('70', 'Haute-Saône'), ('71', 'Saône-et-Loire'), ('72', 'Sarthe'),
+              ('73', 'Savoie'), ('74', 'Haute-Savoie'), ('75', 'Paris'), ('76', 'Seine-Maritime'),
+              ('77', 'Seine-et-Marne'), ('78', 'Yvelines'), ('79', 'Deux-Sèvres'), ('80', 'Somme'),
+              ('81', 'Tarn'), ('82', 'Tarn-et-Garonne'), ('83', 'Var'), ('84', 'Vaucluse'),
+              ('85', 'Vendée'), ('86', 'Vienne'), ('87', 'Haute-Vienne'), ('88', 'Vosges'),
+              ('89', 'Yonne'), ('90', 'Territoire de Belfort'), ('91', 'Essonne'), ('92', 'Hauts-de-Seine'),
+              ('93', 'Seine-Saint-Denis'), ('94', 'Val-de-Marne'), ('95', 'Val-d''Oise'), ('97', 'Outre-mer')
+      ),
+      par_departement as (
+          select departement                   as code,
+                 count(*)                      as enfants,
+                 count(distinct family_id)     as familles
+          from fact.mecene
+          where date_of_registration >= dateadd(month, -12, current_date)
+            and date_of_registration <= current_date
+            and is_accompanied
+            and nullif(trim(departement), '') is not null
+          group by 1
+      ),
+      classes as (
+          select par_departement.*,
+                 row_number() over (order by enfants desc, code)   as rang,
+                 sum(enfants) over ()                              as total
+          from par_departement
+      )
+      select case when classes.rang <= 12
+                  then classes.code || coalesce(' ' || noms.nom, '')
+                  else 'Autres departements' end                           as "Departement",
+             round(100.0 * sum(classes.enfants) / max(classes.total), 1)   as "Part des enfants",
+             sum(classes.enfants)                                          as "Enfants",
+             sum(classes.familles)                                         as "Familles"
+      from classes
+      left join noms on noms.code = classes.code
+      group by 1
+      order by min(classes.rang)
+
+  - name: Les villes qui comptent le plus d'enfants accompagnes
+    tab: Statistiques globales (12 mois)
+    display: row
+    row: 19
+    col: 16
+    size_x: 8
+    size_y: 8
+    card_settings:
+      card.title: Les 12 premieres villes
+    description: >
+      Les douze communes ou vivent le plus d'enfants accompagnes, inscrits
+      dans les douze derniers mois, avec leur departement entre parentheses.
+      Le nombre de familles est dans le tableau de donnees.
+      Le nom de la ville est saisi a la main a l'inscription : « Saint-Denis »
+      s'ecrit de sept facons sur douze mois. Les variantes de casse, de tirets,
+      d'accents et de « St » sont regroupees avant de compter, et c'est
+      l'ecriture la plus frequente qui est affichee. Sans ce regroupement
+      Saint-Denis perd plus d'un enfant sur dix — c'est le cas du camembert par ville
+      du dashboard Mecenes et Partenaires, qui compte chaque ecriture a part.
+    visualization:
+      graph.dimensions: [Ville]
+      graph.metrics: [Enfants]
+      graph.show_values: true
+      graph.x_axis.title_text: enfants accompagnes
+    sql: |
+      with enfants as (
+          select family_id,
+                 departement,
+                 trim(family_city)                                               as ville,
+                 regexp_replace(
+                     regexp_replace(
+                         translate(upper(trim(family_city)),
+                                   '-''ÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ', '  AAAEEEEIIOOUUUC'),
+                         ' +', ' '),
+                     '^ST(E?) ', 'SAINT\\1 ')                                    as cle
+          from fact.mecene
+          where date_of_registration >= dateadd(month, -12, current_date)
+            and date_of_registration <= current_date
+            and is_accompanied
+            and nullif(trim(family_city), '') is not null
+      )
+      select mode(ville) || ' (' || departement || ')'      as "Ville",
+             count(*)                                       as "Enfants",
+             count(distinct family_id)                      as "Familles"
+      from enfants
+      group by cle, departement
+      order by 2 desc, 1
+      limit 12
+
+  - name: Titre activite
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 27
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Activite du programme
+
+  - name: Livres envoyes sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 28
+    col: 0
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Livres envoyes
+    description: >
+      Livres envoyes aux enfants dans les douze derniers mois, par date d'envoi.
+      Lu sur fact.books, comme le dashboard Mecenes et Partenaires. Un livre
+      par enfant et par module.
+    visualization:
+      scalar.field: Livres envoyes
+    sql: |
+      select count(*) as "Livres envoyes"
+      from fact.books
+      where date_support_module_created >= dateadd(month, -12, current_date)
+        and date_support_module_created <= current_date
+
+  - name: SMS envoyes sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 28
+    col: 6
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: SMS envoyes
+    description: >
+      SMS envoyes aux parents dans les douze derniers mois et remis par
+      l'operateur. Lu sur fact.sms, comme le dashboard Mecenes et Partenaires.
+      Tous les SMS du programme : conseils du parcours, petites missions,
+      invitations, rappels.
+    visualization:
+      scalar.field: SMS envoyes
+    sql: |
+      select count(*) as "SMS envoyes"
+      from fact.sms
+      where date_occurred >= dateadd(month, -12, current_date)
+        and date_occurred <= current_date
+
+  - name: Part des appels OK sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 28
+    col: 18
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Taux d'appels OK
+    description: >
+      Sur cent appels dont on connait l'issue, combien sont OK, c'est-a-dire
+      menes en entier avec la famille. Les autres sont les appels non aboutis :
+      KO (famille non jointe), incomplets, numero errone, a ne pas appeler.
+      Sessions closes dans les douze derniers mois, une ligne par famille et
+      par session — une session, pas une tentative : une famille rappelee
+      trois fois compte une fois. Les sessions sans statut sont des parcours
+      arretes et ne comptent pas. A rapprocher de la courbe « Mon taux
+      d'appels OK » de l'autre onglet.
+    visualization:
+      scalar.field: Part des appels OK
+      column_settings:
+        '["name","Part des appels OK"]':
+          suffix: " %"
+    sql: |
+      with base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1,
+                 st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      sessions as (
+          select family_id, 0 as session, s0 as statut, f0 as fin from base
+          union all select family_id, 1, s1, f1 from base
+          union all select family_id, 2, s2, f2 from base
+          union all select family_id, 3, s3, f3 from base
+      ),
+      par_famille_session as (
+          select family_id, session, max(statut) as statut, max(fin) as fin
+          from sessions group by 1, 2
+      )
+      select round(100.0 * count_if(statut = 'OK') / nullif(count(*), 0), 1)   as "Part des appels OK",
+             count_if(statut = 'OK')                                           as "Appels OK",
+             count_if(statut <> 'OK')                                          as "Appels non aboutis"
+      from par_famille_session
+      where fin <= current_date and fin >= dateadd(month, -12, current_date)
+        and nullif(trim(statut), '') is not null
+
+  - name: Appels OK sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 28
+    col: 12
+    size_x: 6
+    size_y: 3
+    card_settings:
+      card.title: Appels OK
+    description: >
+      Appels OK : la famille a decroche et l'appel s'est deroule en
+      totalite. Les autres appels (KO, incomplets) sont dans la tuile voisine
+      et dans le graphique du dessous. Sessions closes dans les
+      douze derniers mois, une ligne par famille et par session. Le dashboard
+      Mecenes et Partenaires affiche un chiffre plus eleve parce qu'il compte
+      par enfant : une fratrie y vaut deux appels.
+    visualization:
+      scalar.field: Appels OK
+    sql: |
+      with base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1,
+                 st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      sessions as (
+          select family_id, 0 as session, s0 as statut, f0 as fin from base
+          union all select family_id, 1, s1, f1 from base
+          union all select family_id, 2, s2, f2 from base
+          union all select family_id, 3, s3, f3 from base
+      ),
+      par_famille_session as (
+          select family_id, session, max(statut) as statut, max(fin) as fin
+          from sessions group by 1, 2
+      )
+      select count(*) as "Appels OK"
+      from par_famille_session
+      where fin <= current_date and fin >= dateadd(month, -12, current_date)
+        and statut = 'OK'
+
+  - name: Livres envoyes par mois
+    tab: Statistiques globales (12 mois)
+    display: bar
+    row: 31
+    col: 0
+    size_x: 12
+    size_y: 6
+    description: >
+      Livres envoyes chaque mois sur douze mois, par date d'envoi. Les envois
+      suivent le calendrier des modules : un mois creux n'est pas un mois sans
+      activite. Le mois en cours est partiel.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Livres envoyes]
+      graph.y_axis.title_text: livres
+    sql: |
+      select date_trunc('month', date_support_module_created)::date   as "Mois",
+             count(*)                                                 as "Livres envoyes"
+      from fact.books
+      where date_support_module_created >= dateadd(month, -11, date_trunc('month', current_date))
+        and date_support_module_created <= current_date
+      group by 1
+      order by 1
+
+  - name: Appels OK et non aboutis par mois
+    tab: Statistiques globales (12 mois)
+    display: bar
+    row: 31
+    col: 12
+    size_x: 12
+    size_y: 6
+    description: >
+      Par mois de cloture de session, sur douze mois : les appels OK (menes
+      en entier avec la famille) et, empiles au-dessus, les appels non
+      aboutis (KO, incomplets, numero errone, a ne pas appeler). La hauteur
+      totale est le nombre d'appels dont on connait l'issue. Le taux d'appels
+      OK du mois est en troisieme colonne du tableau de donnees. Une ligne par
+      famille et par session ; les familles sans statut sont des parcours
+      arretes et ne comptent pas.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Appels OK, Appels non aboutis]
+      stackable.stack_type: stacked
+      graph.y_axis.title_text: appels
+    sql: |
+      with base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1,
+                 st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      sessions as (
+          select family_id, 0 as session, s0 as statut, f0 as fin from base
+          union all select family_id, 1, s1, f1 from base
+          union all select family_id, 2, s2, f2 from base
+          union all select family_id, 3, s3, f3 from base
+      ),
+      par_famille_session as (
+          select family_id, session, max(statut) as statut, max(fin) as fin
+          from sessions group by 1, 2
+      )
+      select date_trunc('month', fin)::date                            as "Mois",
+             count_if(statut = 'OK')                                   as "Appels OK",
+             count_if(statut <> 'OK')                                  as "Appels non aboutis",
+             round(100.0 * count_if(statut = 'OK') / count(*), 1)      as "Taux d'appels OK"
+      from par_famille_session
+      where fin <= current_date
+        and fin >= dateadd(month, -11, date_trunc('month', current_date))
+        and nullif(trim(statut), '') is not null
+      group by 1
+      order by 1
+
+  - name: Livres envoyes par titre et par mois
+    tab: Statistiques globales (12 mois)
+    display: table
+    row: 37
+    col: 0
+    size_x: 24
+    size_y: 9
+    card_settings:
+      card.title: Les livres envoyes, mois par mois
+    description: >
+      Nombre de livres envoyes pour chaque titre, mois par mois sur douze
+      mois, par date d'envoi ; la derniere colonne donne le total des douze
+      mois, et les titres sont ranges du plus envoye au moins envoye. Le mois
+      en cours est partiel. Une case vide : aucun envoi de ce titre ce
+      mois-la. Meme source et meme fenetre que le graphique « Livres envoyes
+      par mois » du dessus.
+    visualization:
+      table.pivot: true
+      table.pivot_column: Mois
+      table.cell_column: Livres envoyes
+    sql: |
+      with envois as (
+          select title                                                                as livre,
+                 to_char(date_trunc('month', date_support_module_created), 'YYYY-MM') as mois,
+                 count(*)                                                             as nb
+          from fact.books
+          where date_support_module_created >= dateadd(month, -11, date_trunc('month', current_date))
+            and date_support_module_created <= current_date
+            and title is not null
+          group by 1, 2
+      ),
+      totaux as (
+          select livre, sum(nb) as total
+          from envois
+          group by 1
+      ),
+      lignes as (
+          select envois.livre, envois.mois, envois.nb, totaux.total
+          from envois
+          inner join totaux on totaux.livre = envois.livre
+          union all
+          select livre, 'Total', total, total
+          from totaux
+      )
+      select livre as "Livre",
+             mois  as "Mois",
+             nb    as "Livres envoyes"
+      from lignes
+      order by total desc, livre, mois
+
+  # ------------------------------------------------ ONGLET 1 — modules choisis
+  # Ajout du 2026-11-10 (« des infos sur les modules choisis »). Voir l'en-tete.
+
+  - name: Titre modules
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 46
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Modules choisis
+
+  - name: Modules proposes et modules choisis par les familles
+    tab: Statistiques globales (12 mois)
+    display: table
+    row: 47
+    col: 0
+    size_x: 16
+    size_y: 12
+    card_settings:
+      card.title: Ce que les familles choisissent
+    description: >
+      Pour chaque module, sous le nom qu'il porte dans l'application : combien
+      de fois il a ete propose a une famille, combien de fois la famille l'a
+      choisi, et le second rapporte au premier. A chaque choix, une famille se
+      voit proposer trois modules en general, davantage la premiere fois.
+      « Recu par defaut » : la famille n'a rien choisi et c'est ce module qui
+      lui a ete attribue. Plus la case est verte, plus le module est choisi
+      quand il est propose.
+      Cinq modules sont laisses au choix dans un parcours (« module 2 » a
+      « module 6 » de la fiche de suivi). Une ligne compte une famille et un
+      de ces cinq choix, pour les modules programmes entre il y a treize mois
+      et il y a un mois, comme dans le graphique voisin. Un module choisi
+      alors qu'il ne figurait pas dans la liste enregistree (7 % des choix)
+      est compte comme propose. Les modules proposes moins de cent fois sont
+      regroupes en « Autres modules ».
+    visualization:
+      table.pivot: false
+      column_settings:
+        '["name","Choisi quand proposé"]':
+          suffix: " %"
+      table.column_formatting:
+        - columns: ["Choisi quand proposé"]
+          type: range
+          colors: ["rgba(136, 191, 77, 0)", "rgba(136, 191, 77, 0.65)"]
+          min_type: custom
+          min_value: 0
+          max_type: null
+          highlight_row: false
+    sql: |
+      with choix as (
+          select st.family_id, st.child_id, 2 as module, st.module2_name as nom from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 3, st.module3_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 4, st.module4_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 5, st.module5_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 6, st.module6_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      -- Table brute : le modele de staging ne porte ni la liste des modules
+      -- proposes ni l'identifiant du module programme. Le « module N » de la
+      -- fiche est le (N+1)e module programme pour l'enfant.
+      programme as (
+          select m.child_id::varchar           as child_id,
+                 m.module_index,
+                 m.created_at::date            as date_module,
+                 m.available_support_module_list as liste,
+                 m.support_module_id::varchar  as module_id
+          from MOTS_DL.MOTS_APP.CHILDREN_SUPPORT_MODULES as m
+          where m._sdc_deleted_at is null
+      ),
+      noms as (
+          select module_id, name
+          from staging.stg_1001mots_app__support_modules
+      ),
+      par_famille as (
+          select choix.family_id, choix.module,
+                 max(choix.nom) as choisi, min(programme.date_module) as date_module
+          from choix
+          inner join programme
+                  on programme.child_id = choix.child_id
+                 and programme.module_index = choix.module + 1
+          group by 1, 2
+      ),
+      fenetre as (
+          select family_id, module, choisi
+          from par_famille
+          where date_module >= dateadd(month, -13, current_date)
+            and date_module <= dateadd(month, -1, current_date)
+      ),
+      -- les modules proposes a la famille pour ce choix, plus celui qu'elle a
+      -- choisi s'il n'est pas dans la liste enregistree
+      propose as (
+          select distinct choix.family_id, choix.module, noms.name as nom
+          from choix
+          inner join programme
+                  on programme.child_id = choix.child_id
+                 and programme.module_index = choix.module + 1,
+          lateral flatten(input => programme.liste) as l
+          inner join noms on noms.module_id = l.value::varchar
+          union
+          select family_id, module, choisi
+          from fenetre
+          where choisi is not null
+      ),
+      -- le module effectivement programme
+      recu as (
+          select distinct choix.family_id, choix.module, noms.name as nom
+          from choix
+          inner join programme
+                  on programme.child_id = choix.child_id
+                 and programme.module_index = choix.module + 1
+          inner join noms on noms.module_id = programme.module_id
+      ),
+      par_module as (
+          select nom, sum(propose) as propose, sum(choisi) as choisi, sum(par_defaut) as par_defaut
+          from (
+              select propose.nom, 1 as propose, iff(fenetre.choisi = propose.nom, 1, 0) as choisi, 0 as par_defaut
+              from fenetre
+              inner join propose on propose.family_id = fenetre.family_id and propose.module = fenetre.module
+              union all
+              select recu.nom, 0, 0, 1
+              from fenetre
+              inner join recu on recu.family_id = fenetre.family_id and recu.module = fenetre.module
+              where fenetre.choisi is null
+          )
+          group by 1
+      )
+      select iff(propose >= 100, nom, 'Autres modules')                        as "Module",
+             sum(propose)                                                      as "Proposé",
+             sum(choisi)                                                       as "Choisi",
+             round(100.0 * sum(choisi) / nullif(sum(propose), 0), 0)           as "Choisi quand proposé",
+             sum(par_defaut)                                                   as "Reçu par défaut"
+      from par_module
+      group by 1
+      order by iff(min(propose) >= 100, 0, 1), sum(choisi) desc
+
+  - name: Modules choisis par la famille ou attribues par defaut
+    tab: Statistiques globales (12 mois)
+    display: pie
+    row: 47
+    col: 16
+    size_x: 8
+    size_y: 12
+    card_settings:
+      card.title: Qui choisit le module ?
+    description: >
+      Chaque fois qu'un module est laisse au choix, la famille le choisit-elle
+      elle-meme, ou recoit-elle le module prevu par defaut ? Cinq modules sont
+      laisses au choix dans un parcours, un tous les deux mois environ a
+      partir du deuxieme mois (« module 2 » a « module 6 » de la fiche de
+      suivi). Une ligne par famille et par module programme entre il y a
+      treize mois et il y a un mois : le choix se saisit dans les quatre
+      semaines qui suivent, les modules plus recents compteraient a tort
+      comme « par defaut ».
+      La part choisie baisse au fil du parcours : 60 % au premier module
+      laisse au choix, 55 % au deuxieme, puis 49, 47 et 44 % au cinquieme
+      (mesure du 2026-11-10).
+    visualization:
+      pie.dimension: Choix
+      pie.metric: Modules
+      pie.show_legend: true
+      pie.show_total: false
+      pie.percent_visibility: inside
+    sql: |
+      with choix as (
+          select st.family_id, st.child_id, 2 as module, st.module2_name as nom from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 3, st.module3_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 4, st.module4_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 5, st.module5_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all select st.family_id, st.child_id, 6, st.module6_name from fact.super_table as st
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      -- le « module N » de la fiche est le (N+1)e module programme pour l'enfant
+      programme as (
+          select child_id, module_index, min(date_created) as date_module
+          from staging.stg_1001mots_app__children_support_modules
+          group by 1, 2
+      ),
+      par_famille as (
+          select choix.family_id, choix.module,
+                 max(choix.nom) as nom, min(programme.date_module) as date_module
+          from choix
+          inner join programme
+                  on programme.child_id = choix.child_id
+                 and programme.module_index = choix.module + 1
+          group by 1, 2
+      )
+      select iff(nom is not null, 'La famille choisit', 'Module par defaut')   as "Choix",
+             count(*)                                                          as "Modules",
+             round(100.0 * count(*) / sum(count(*)) over (), 0)                as "Part"
+      from par_famille
+      where date_module >= dateadd(month, -13, current_date)
+        and date_module <= dateadd(month, -1, current_date)
+      group by 1
+      order by 1
+
+  - name: Titre ateliers
+    tab: Statistiques globales (12 mois)
+    display: heading
+    row: 59
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Ateliers
+
+  - name: Ateliers organises sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 60
+    col: 0
+    size_x: 8
+    size_y: 3
+    card_settings:
+      card.title: Ateliers organises
+    description: >
+      Ateliers parents tenus dans les douze derniers mois, par date d'atelier.
+      Lu sur fact.workshop_followup, comme le dashboard Mecenes et Partenaires.
+    visualization:
+      scalar.field: Ateliers
+    sql: |
+      select count(distinct workshop_id) as "Ateliers"
+      from fact.workshop_followup
+      where date_workshop >= dateadd(month, -12, current_date)
+        and date_workshop <= current_date
+
+  - name: Familles venues a un atelier sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 60
+    col: 8
+    size_x: 8
+    size_y: 3
+    card_settings:
+      card.title: Familles venues
+    description: >
+      Familles dont au moins un parent a ete present a un atelier dans les
+      douze derniers mois. Une famille venue trois fois compte une fois.
+    visualization:
+      scalar.field: Familles presentes
+    sql: |
+      select count(distinct family_id) as "Familles presentes"
+      from fact.workshop_followup
+      where date_workshop >= dateadd(month, -12, current_date)
+        and date_workshop <= current_date
+        and parent_presence = 'Présent'
+
+  - name: Parents venus a un atelier sur douze mois
+    tab: Statistiques globales (12 mois)
+    display: scalar
+    row: 60
+    col: 16
+    size_x: 8
+    size_y: 3
+    card_settings:
+      card.title: Parents venus
+    description: >
+      Parents presents a au moins un atelier dans les douze derniers mois.
+      Un parent venu trois fois compte une fois.
+    visualization:
+      scalar.field: Parents presents
+    sql: |
+      select count(distinct parent_id) as "Parents presents"
+      from fact.workshop_followup
+      where date_workshop >= dateadd(month, -12, current_date)
+        and date_workshop <= current_date
+        and parent_presence = 'Présent'
+
+  # ========================================================= ONGLET 2 — LA MIENNE
+  # Les sept cartes et les titres du dashboard 119, SQL recopie tel quel
+  # depuis accompagnantes.yml. Seules les lignes (row) changent, pour laisser la
+  # place aux leviers sous chaque bloc, et trois titres de bloc, raccourcis.
+
+  - name: Titre joindre
+    tab: Mes statistiques (12 mois)
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Joindre mes familles
+
+  - name: Mon taux d'appels OK contre la moyenne collective
+    tab: Mes statistiques (12 mois)
+    display: line
+    row: 1
+    col: 0
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Part de mes sessions menees en entier parmi celles dont le statut est
+      renseigne, en moyenne glissante sur trois mois (ratio des sommes), sur
+      douze mois, face a la moyenne de la communaute sur
+      le meme mois. Sans selection dans le filtre, les deux courbes se
+      superposent. La moyenne collective est calculee par une seconde lecture,
+      non filtree : elle ne bouge pas quand on selectionne quelqu'un.
+      CORRIGE LE 2026-11-03 : le filtre n'etait pose que sur la branche de
+      l'appel 0 ; les appels 1 a 3 de TOUTES les accompagnantes entraient dans
+      « Moi », qui collait donc a la moyenne (60-66 % affiches pour une
+      accompagnante reellement a 47 %). Desormais une seule lecture filtree,
+      depivotee ensuite.
+      GLISSANT SUR TROIS MOIS : une accompagnante passe 30 a 40 appels par mois,
+      et a ce volume un taux mensuel saute de 24 % a 77 % d'un mois sur l'autre
+      sans rien signifier. Le point est masque sous 20 appels sur la fenetre.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "%"
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      moi as (
+          select family_id, 0 as session, s0 as statut, f0 as fin from moi_base
+          union all select family_id, 1, s1, f1 from moi_base
+          union all select family_id, 2, s2, f2 from moi_base
+          union all select family_id, 3, s3, f3 from moi_base
+      ),
+      tous as (
+          select st.family_id, 0 as session, st.call_0_status as statut, g.date_call0_end::date as fin
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 1, st.call1_status, g.date_call1_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 2, st.call2_status, g.date_call2_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 3, st.call3_status, g.date_call3_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      moi_mois as (
+          select date_trunc('month', fin)::date as mois,
+                 count_if(statut = 'OK') as num, count(*) as den
+          from (select family_id, session, max(statut) as statut, max(fin) as fin from moi group by 1, 2)
+          where fin <= current_date
+            and fin >= dateadd(month, -13, date_trunc('month', current_date))
+            and nullif(trim(statut), '') is not null
+          group by 1
+      ),
+      tous_mois as (
+          select date_trunc('month', fin)::date as mois,
+                 count_if(statut = 'OK') as num, count(*) as den
+          from (select family_id, session, max(statut) as statut, max(fin) as fin from tous group by 1, 2)
+          where fin <= current_date
+            and fin >= dateadd(month, -13, date_trunc('month', current_date))
+            and nullif(trim(statut), '') is not null
+          group by 1
+      ),
+      mois as (
+          select dateadd(month, -n.seq, date_trunc('month', current_date))::date as mois
+          from (select row_number() over (order by seq4()) - 1 as seq from table(generator(rowcount => 14))) as n
+      ),
+      cumul as (
+          select mois.mois,
+                 sum(coalesce(moi_mois.num, 0))  over (order by mois.mois rows between 2 preceding and current row) as moi_num,
+                 sum(coalesce(moi_mois.den, 0))  over (order by mois.mois rows between 2 preceding and current row) as moi_den,
+                 sum(coalesce(tous_mois.num, 0)) over (order by mois.mois rows between 2 preceding and current row) as tous_num,
+                 sum(coalesce(tous_mois.den, 0)) over (order by mois.mois rows between 2 preceding and current row) as tous_den
+          from mois
+          left join moi_mois  on moi_mois.mois  = mois.mois
+          left join tous_mois on tous_mois.mois = mois.mois
+      )
+      select mois                                                                         as "Mois",
+             iff(moi_den >= 20, round(100.0 * moi_num / moi_den, 1), null)               as "Moi",
+             round(100.0 * tous_num / nullif(tous_den, 0), 1)                             as "Moyenne collective",
+             moi_den                                                                      as "Mes appels sur 3 mois"
+      from cumul
+      where mois >= dateadd(month, -11, date_trunc('month', current_date))
+      order by 1
+
+  - name: A quelle tentative mes appels aboutissent
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 1
+    col: 12
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Parmi mes appels menes en entier sur douze mois, part de ceux qui ont abouti
+      a la premiere, deuxieme ou troisieme tentative, face au collectif. Beaucoup
+      de troisiemes tentatives peut signaler un creneau d'appel a revoir.
+      Parmi les familles jointes seulement : le champ n'est saisi que si
+      l'appel aboutit. A lire avec mon taux d'appels OK, qui dit combien j'en
+      joins.
+    visualization:
+      graph.dimensions: [Tentative]
+      graph.metrics: [Moi, Collectif]
+      graph.y_axis.title_text: "% des appels OK"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 super_table.nb_of_tries_call0 as t0, super_table.nb_of_tries_call1 as t1,
+                 super_table.nb_of_tries_call2 as t2, super_table.nb_of_tries_call3 as t3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 st.nb_of_tries_call0 as t0, st.nb_of_tries_call1 as t1,
+                 st.nb_of_tries_call2 as t2, st.nb_of_tries_call3 as t3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      moi as (
+          select family_id, n, max(statut) as statut, max(tentative) as tentative, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, t0 as tentative, f0 as fin from moi_base
+              union all select family_id, 1, s1, t1, f1 from moi_base
+              union all select family_id, 2, s2, t2, f2 from moi_base
+              union all select family_id, 3, s3, t3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(statut) as statut, max(tentative) as tentative, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, t0 as tentative, f0 as fin from tous_base
+              union all select family_id, 1, s1, t1, f1 from tous_base
+              union all select family_id, 2, s2, t2, f2 from tous_base
+              union all select family_id, 3, s3, t3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select tentative, round(100.0 * count(*) / sum(count(*)) over (), 1) as taux
+          from moi
+          where statut = 'OK' and tentative is not null
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select tentative, round(100.0 * count(*) / sum(count(*)) over (), 1) as taux
+          from tous
+          where statut = 'OK' and tentative is not null
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      )
+      select replace(replace(tous_rep.tentative, 'ère', 're'), 'ème', 'e') as "Tentative",
+             moi_rep.taux as "Moi", tous_rep.taux as "Collectif"
+      from tous_rep
+      left join moi_rep on moi_rep.tentative = tous_rep.tentative
+      order by 1
+
+  # ------------------------------------------ ONGLET 2 — leviers, ajouts 2026-11-10
+  # Sous chaque bloc du dashboard 119 : ce qui peut faire bouger la metrique.
+  # Un texte en pleine largeur, puis la ou les mesures du levier.
+
+  - name: Leviers joindre
+    tab: Mes statistiques (12 mois)
+    display: text
+    row: 7
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qui aide** *(ordres de grandeur du 10 novembre 2026)*
+
+      - **Obtenir un rendez-vous** : avec rendez-vous, plus de huit appels sur dix sont OK ; sans, un peu plus d'un sur deux.
+      - **Tenter une fois de plus** : une tentative sur cinq aboutit, meme la quatrieme ; six familles en KO sur dix n'en ont eu que trois.
+      - **Commencer par les familles en KO a l'appel precedent** : une sur deux est jointe ; un second KO de suite les sort du programme.
+
+  - name: Mes appels OK avec et sans rendez-vous
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 11
+    col: 0
+    size_x: 8
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Part de mes appels OK selon que la famille avait pris rendez-vous pour
+      cet appel ou non, face au collectif. Sessions closes depuis mai 2026,
+      quand le rendez-vous est entre dans les habitudes, douze mois au plus ;
+      une ligne par famille et par session, statut renseigne.
+      Sur le collectif au 2026-11-10 : 83 % d'appels OK avec rendez-vous, 54 %
+      sans ; un appel sur trois se fait sur rendez-vous. La part de mes appels
+      passes sur rendez-vous est en derniere colonne du tableau de donnees.
+      A lire comme un constat, pas comme une promesse : les familles qui
+      reservent sont aussi les plus disponibles. Depuis que le lien existe, le
+      taux d'appels OK d'ensemble n'a pas monte (63 % depuis mai 2026, 64 a
+      66 % l'hiver d'avant), et les accompagnantes dont les familles reservent
+      le plus n'ont pas un taux nettement meilleur.
+      Masque sous 20 appels.
+    visualization:
+      graph.dimensions: [Appel]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "% d'appels OK"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 coalesce(super_table.has_booking_call0, 0) as b0,
+                 coalesce(super_table.has_booking_call1, 0) as b1,
+                 coalesce(super_table.has_booking_call2, 0) as b2,
+                 coalesce(super_table.has_booking_call3, 0) as b3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3,
+                 st.call_0_status as s0, st.call1_status as s1,
+                 st.call2_status as s2, st.call3_status as s3,
+                 coalesce(st.has_booking_call0, 0) as b0, coalesce(st.has_booking_call1, 0) as b1,
+                 coalesce(st.has_booking_call2, 0) as b2, coalesce(st.has_booking_call3, 0) as b3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      moi as (
+          select family_id, n, max(fin) as fin, max(nullif(trim(statut), '')) as statut, max(rdv) as rdv from (
+              select family_id, 0 as n, f0 as fin, s0 as statut, b0 as rdv from moi_base
+              union all select family_id, 1, f1, s1, b1 from moi_base
+              union all select family_id, 2, f2, s2, b2 from moi_base
+              union all select family_id, 3, f3, s3, b3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(fin) as fin, max(nullif(trim(statut), '')) as statut, max(rdv) as rdv from (
+              select family_id, 0 as n, f0 as fin, s0 as statut, b0 as rdv from tous_base
+              union all select family_id, 1, f1, s1, b1 from tous_base
+              union all select family_id, 2, f2, s2, b2 from tous_base
+              union all select family_id, 3, f3, s3, b3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select iff(rdv = 1, 'Avec rendez-vous', 'Sans rendez-vous') as situation,
+                 count(*) as nb, count_if(statut = 'OK') as ok
+          from moi
+          where statut is not null and fin <= current_date
+            and fin >= greatest('2026-05-01'::date, dateadd(month, -12, current_date)::date)
+          group by 1
+      ),
+      tous_rep as (
+          select iff(rdv = 1, 'Avec rendez-vous', 'Sans rendez-vous') as situation,
+                 count(*) as nb, count_if(statut = 'OK') as ok
+          from tous
+          where statut is not null and fin <= current_date
+            and fin >= greatest('2026-05-01'::date, dateadd(month, -12, current_date)::date)
+          group by 1
+      )
+      select tous_rep.situation                                                       as "Appel",
+             iff(moi_rep.nb >= 20, round(100.0 * moi_rep.ok / moi_rep.nb, 1), null)   as "Moi",
+             round(100.0 * tous_rep.ok / nullif(tous_rep.nb, 0), 1)                   as "Moyenne collective",
+             moi_rep.nb                                                               as "Mes appels",
+             round(100.0 * moi_rep.nb / nullif(sum(moi_rep.nb) over (), 0), 1)        as "Part de mes appels"
+      from tous_rep
+      left join moi_rep on moi_rep.situation = tous_rep.situation
+      order by 1
+
+  - name: Mes familles non jointes — jusqu'ou vont les tentatives
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 11
+    col: 8
+    size_x: 8
+    size_y: 6
+    card_settings:
+      card.title: Mes tentatives avant un KO
+    filters: [accompagnante]
+    description: >
+      Pour mes familles restees en KO sur une session, combien de tentatives
+      d'appel ont ete passees avant de s'arreter, face au collectif. Sessions
+      closes dans les douze derniers mois.
+      C'est le miroir de la carte « A quelle tentative mes appels
+      aboutissent » : celle-la regarde les familles jointes, celle-ci les
+      autres. Une part elevee de « 0 ou 1 » ou de « 2 » dit
+      qu'il reste des essais a faire.
+      Les tentatives sont les appels sortants traces dans Aircall et rattaches
+      a la session. Un appel passe depuis un autre telephone n'y figure pas :
+      une part de « 0 ou 1 » peut venir de la.
+      Pourquoi ce chiffre (mesure du 2026-11-10) : une tentative passee sans
+      signe prealable de la famille aboutit une fois sur cinq, quel que soit
+      son rang (20 % a la deuxieme, 15 % a la troisieme, 21 % a la quatrieme,
+      19 % a la cinquieme). Or 21 % des familles en KO ont eu moins de trois
+      appels et 60 % exactement trois. Les accompagnantes qui vont souvent
+      jusqu'a une quatrieme tentative sont a 71 % d'appels OK, les autres a
+      60-61 % ; celles qui ont augmente leurs tentatives d'un semestre a
+      l'autre ont gagne 4 points. Correlation et non certitude : rien ne dit
+      qu'une tentative de plus aurait suffi pour une famille donnee.
+      Masque sous 20 familles non jointes.
+    visualization:
+      graph.dimensions: [Tentatives]
+      graph.metrics: [Moi, Collectif]
+      graph.y_axis.title_text: "% des familles non jointes"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      tentatives as (
+          select a.child_support_id::varchar as family_id, a.call_session as n, count(*) as nb
+          from staging.stg_1001mots_app__aircall_calls as a
+          where a.direction = 'outbound'
+            and a.call_session is not null
+          group by 1, 2
+      ),
+      moi as (
+          select family_id, n, max(statut) as statut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, f0 as fin from moi_base
+              union all select family_id, 1, s1, f1 from moi_base
+              union all select family_id, 2, s2, f2 from moi_base
+              union all select family_id, 3, s3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(statut) as statut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, f0 as fin from tous_base
+              union all select family_id, 1, s1, f1 from tous_base
+              union all select family_id, 2, s2, f2 from tous_base
+              union all select family_id, 3, s3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select case when coalesce(tentatives.nb, 0) <= 1 then '0 ou 1'
+                      when tentatives.nb = 2 then '2'
+                      when tentatives.nb = 3 then '3'
+                      else '4 ou plus' end                   as classe,
+                 count(*)                                           as nb
+          from moi
+          left join tentatives on tentatives.family_id = moi.family_id::varchar and tentatives.n = moi.n
+          where moi.statut = 'KO'
+            and moi.fin <= current_date and moi.fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select case when coalesce(tentatives.nb, 0) <= 1 then '0 ou 1'
+                      when tentatives.nb = 2 then '2'
+                      when tentatives.nb = 3 then '3'
+                      else '4 ou plus' end                   as classe,
+                 count(*)                                           as nb
+          from tous
+          left join tentatives on tentatives.family_id = tous.family_id::varchar and tentatives.n = tous.n
+          where tous.statut = 'KO'
+            and tous.fin <= current_date and tous.fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      moi_total  as (select coalesce(sum(nb), 0) as total from moi_rep),
+      tous_total as (select coalesce(sum(nb), 0) as total from tous_rep)
+      select tous_rep.classe                                                            as "Tentatives",
+             iff(moi_total.total >= 20,
+                 round(100.0 * coalesce(moi_rep.nb, 0) / moi_total.total, 1), null)     as "Moi",
+             round(100.0 * tous_rep.nb / nullif(tous_total.total, 0), 1)                as "Collectif",
+             coalesce(moi_rep.nb, 0)                                                    as "Mes familles non jointes"
+      from tous_rep
+      cross join moi_total
+      cross join tous_total
+      left join moi_rep on moi_rep.classe = tous_rep.classe
+      order by 1
+
+  - name: Mes familles rattrapees apres un appel manque
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 11
+    col: 16
+    size_x: 8
+    size_y: 6
+    card_settings:
+      card.title: Mes familles jointes apres un KO
+    filters: [accompagnante]
+    description: >
+      Parmi mes familles en KO a un appel, part de celles jointes — appel mene
+      en entier — a l'appel SUIVANT, face au collectif. Sessions suivantes
+      closes dans les douze derniers mois.
+      Pourquoi ce chiffre : l'application sort automatiquement du programme une
+      famille apres deux appels KO consecutifs. Un KO isole ne coute rien
+      (98 % des familles sont encore la apres un OK puis un KO) ; c'est l'appel
+      d'apres qui decide. Sur le collectif, une famille en KO est jointe a l'appel
+      suivant a peu pres une fois sur deux, et de 40 a 68 % selon l'accompagnante
+      (mesure du 2026-11-10).
+      Denominateur : les familles dont le statut de l'appel suivant est
+      renseigne. Apres un KO a l'appel 1 ou 2, ce sont donc les familles
+      encore dans le programme, celles dont l'appel precedent n'etait pas deja
+      un KO.
+      Les appels 1 et 2 sont regroupes : separes, la plupart des accompagnantes
+      passeraient sous le seuil. Masque sous 20 familles.
+    visualization:
+      graph.dimensions: [Appel KO]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "% jointes a l'appel suivant"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 groups.date_call1_end::date as f1, groups.date_call2_end::date as f2,
+                 groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 g.date_call1_end::date as f1, g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      moi as (
+          select family_id, n, max(statut) as statut, max(suivant) as suivant, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, s1 as suivant, f1 as fin from moi_base
+              union all select family_id, 1, s1, s2, f2 from moi_base
+              union all select family_id, 2, s2, s3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(statut) as statut, max(suivant) as suivant, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, s1 as suivant, f1 as fin from tous_base
+              union all select family_id, 1, s1, s2, f2 from tous_base
+              union all select family_id, 2, s2, s3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select iff(n = 0, 'Appel 0', 'Appel 1 ou 2') as moment,
+                 count(*) as nb, count_if(suivant = 'OK') as rattrapees
+          from moi
+          where statut = 'KO'
+            and nullif(trim(suivant), '') is not null
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select iff(n = 0, 'Appel 0', 'Appel 1 ou 2') as moment,
+                 count(*) as nb, count_if(suivant = 'OK') as rattrapees
+          from tous
+          where statut = 'KO'
+            and nullif(trim(suivant), '') is not null
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      )
+      select tous_rep.moment                                                           as "Appel KO",
+             iff(moi_rep.nb >= 20, round(100.0 * moi_rep.rattrapees / moi_rep.nb, 1), null) as "Moi",
+             round(100.0 * tous_rep.rattrapees / nullif(tous_rep.nb, 0), 1)           as "Moyenne collective",
+             moi_rep.nb                                                                as "Mes familles en KO"
+      from tous_rep
+      left join moi_rep on moi_rep.moment = tous_rep.moment
+      order by 1
+
+  - name: Titre signe
+    tab: Mes statistiques (12 mois)
+    display: heading
+    row: 17
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Quand la famille fait signe
+
+  - name: Leviers signe
+    tab: Mes statistiques (12 mois)
+    display: text
+    row: 18
+    col: 0
+    size_x: 24
+    size_y: 3
+    text: |
+      **Ce qui aide** *(ordres de grandeur du 10 novembre 2026)*
+
+      - **Rappeler dans l'heure une famille qui a appele** : huit sur dix ont ensuite un appel OK ; une sur six quand personne ne rappelle.
+      - **Repondre a ses SMS dans l'heure** : 72 % d'appels OK ensuite, 59 % quand la reponse attend plus de trois jours.
+
+  - name: Mon delai de rappel quand une famille a appele
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 21
+    col: 0
+    size_x: 12
+    size_y: 6
+    card_settings:
+      card.title: Mon rappel quand une famille a appele
+    filters: [accompagnante]
+    description: >
+      Quand une famille m'a appelee sans que personne ne decroche, avant tout
+      echange de la session : en combien de temps part mon rappel, face au
+      collectif. Sessions closes dans les douze derniers mois, statut
+      renseigne ; une ligne par famille et par session, sur le premier appel
+      de la famille reste sans reponse.
+      Pourquoi ce chiffre (mesure du 2026-11-10) : 15 % des sessions comptent
+      un tel appel, presque toujours une famille qui rappelle apres ma
+      tentative. Rappelee dans l'heure, elle a un appel OK dans 79 % des cas ;
+      plus tard, 65 % ; jamais rappelee (une sur six), 16 %. L'ecart tient chez
+      17 accompagnantes sur 19 comparees a elles-memes. Le taux d'appels OK du
+      collectif pour chaque delai est en derniere colonne du tableau de
+      donnees.
+      Les appels sont ceux traces dans Aircall et rattaches a la session ; un
+      echange est un appel d'au moins trois minutes. Masque sous 20 familles.
+    visualization:
+      graph.dimensions: [Mon rappel]
+      graph.metrics: [Moi, Collectif]
+      graph.y_axis.title_text: "% de ces familles"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      moi as (
+          select family_id, n, max(nullif(trim(statut), '')) as statut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, f0 as fin from moi_base
+              union all select family_id, 1, s1, f1 from moi_base
+              union all select family_id, 2, s2, f2 from moi_base
+              union all select family_id, 3, s3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(nullif(trim(statut), '')) as statut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, f0 as fin from tous_base
+              union all select family_id, 1, s1, f1 from tous_base
+              union all select family_id, 2, s2, f2 from tous_base
+              union all select family_id, 3, s3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      appels as (
+          select a.child_support_id::varchar as family_id, a.call_session as n,
+                 a.direction, a.started_at, a.answered, a.duration
+          from staging.stg_1001mots_app__aircall_calls as a
+          where a.call_session is not null
+            and a.child_support_id is not null
+      ),
+      -- un echange : au moins trois minutes de conversation, soit 190 s de duree
+      -- Aircall, sonnerie comprise
+      premier_echange as (
+          select family_id, n, min(started_at) as t_echange
+          from appels
+          where duration >= 190
+          group by 1, 2
+      ),
+      -- premier appel de la famille reste sans reponse, avant tout echange
+      appel_famille as (
+          select appels.family_id, appels.n, min(appels.started_at) as t_famille
+          from appels
+          left join premier_echange
+                 on premier_echange.family_id = appels.family_id and premier_echange.n = appels.n
+          where appels.direction = 'inbound'
+            and not appels.answered
+            and (premier_echange.t_echange is null or appels.started_at < premier_echange.t_echange)
+          group by 1, 2
+      ),
+      rappel as (
+          select appel_famille.family_id, appel_famille.n,
+                 datediff(minute, appel_famille.t_famille, min(appels.started_at)) as minutes
+          from appel_famille
+          left join appels
+                 on appels.family_id = appel_famille.family_id and appels.n = appel_famille.n
+                and appels.direction = 'outbound'
+                and appels.started_at > appel_famille.t_famille
+          group by appel_famille.family_id, appel_famille.n, appel_famille.t_famille
+      ),
+      classe as (
+          select family_id, n,
+                 case when minutes is null then '4 Jamais'
+                      when minutes < 60    then '1 Dans l''heure'
+                      when minutes < 1440  then '2 Dans les 24 h'
+                      else '3 Plus tard' end as delai
+          from rappel
+      ),
+      moi_rep as (
+          select classe.delai, count(*) as nb
+          from moi
+          inner join classe on classe.family_id = moi.family_id::varchar and classe.n = moi.n
+          where moi.statut is not null
+            and moi.fin <= current_date and moi.fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select classe.delai, count(*) as nb, count_if(tous.statut = 'OK') as ok
+          from tous
+          inner join classe on classe.family_id = tous.family_id::varchar and classe.n = tous.n
+          where tous.statut is not null
+            and tous.fin <= current_date and tous.fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      moi_total  as (select coalesce(sum(nb), 0) as total from moi_rep),
+      tous_total as (select coalesce(sum(nb), 0) as total from tous_rep)
+      select tous_rep.delai                                                             as "Mon rappel",
+             iff(moi_total.total >= 20,
+                 round(100.0 * coalesce(moi_rep.nb, 0) / moi_total.total, 1), null)     as "Moi",
+             round(100.0 * tous_rep.nb / nullif(tous_total.total, 0), 1)                as "Collectif",
+             coalesce(moi_rep.nb, 0)                                                    as "Mes familles",
+             round(100.0 * tous_rep.ok / nullif(tous_rep.nb, 0), 1)                     as "Appels OK ensuite (collectif)"
+      from tous_rep
+      cross join moi_total
+      cross join tous_total
+      left join moi_rep on moi_rep.delai = tous_rep.delai
+      order by 1
+
+  - name: Mon delai de reponse aux SMS des familles
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 21
+    col: 12
+    size_x: 12
+    size_y: 6
+    card_settings:
+      card.title: Ma reponse quand une famille m'ecrit
+    filters: [accompagnante]
+    description: >
+      Quand une famille m'envoie un SMS autour d'une session, avant tout
+      echange : en combien de temps part ma reponse, SMS ou appel, face au
+      collectif. Sessions closes dans les douze derniers mois, statut
+      renseigne ; une ligne par famille et par session, sur le premier SMS de
+      la famille recu entre trois jours avant l'ouverture de la session et
+      sept jours apres sa cloture. « Plus tard » comprend les rares SMS restes
+      sans reponse.
+      Pourquoi ce chiffre (mesure du 2026-11-10) : une session sur quatre
+      recoit un tel SMS. Reponse dans l'heure : 72 % d'appels OK ensuite ;
+      apres trois jours : 59 %. L'ecart tient chez 24 accompagnantes sur 30
+      comparees a elles-memes. Une tentative qui suit un signe de la famille
+      aboutit deux fois plus souvent qu'une tentative a froid (41 % contre
+      19 %). Le taux d'appels OK du collectif pour chaque delai est en derniere
+      colonne du tableau de donnees.
+      Les SMS sont ceux echanges depuis Aircall. Masque sous 20 familles.
+    visualization:
+      graph.dimensions: [Ma reponse]
+      graph.metrics: [Moi, Collectif]
+      graph.y_axis.title_text: "% de ces familles"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 g.date_call0_start::date as d0, g.date_call1_start::date as d1,
+                 g.date_call2_start::date as d2, g.date_call3_start::date as d3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      moi as (
+          select family_id, n, max(nullif(trim(statut), '')) as statut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, f0 as fin from moi_base
+              union all select family_id, 1, s1, f1 from moi_base
+              union all select family_id, 2, s2, f2 from moi_base
+              union all select family_id, 3, s3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(nullif(trim(statut), '')) as statut,
+                 max(debut) as debut, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, d0 as debut, f0 as fin from tous_base
+              union all select family_id, 1, s1, d1, f1 from tous_base
+              union all select family_id, 2, s2, d2, f2 from tous_base
+              union all select family_id, 3, s3, d3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      appels as (
+          select a.child_support_id::varchar as family_id, a.call_session as n,
+                 a.direction, a.started_at, a.duration
+          from staging.stg_1001mots_app__aircall_calls as a
+          where a.child_support_id is not null
+      ),
+      sms as (
+          select m.child_support_id::varchar as family_id, m.direction, m.created_at
+          from staging.stg_1001mots_app__aircall_messages as m
+          where m.child_support_id is not null
+      ),
+      -- un echange : au moins trois minutes de conversation, soit 190 s de duree
+      -- Aircall, sonnerie comprise
+      premier_echange as (
+          select family_id, n, min(started_at) as t_echange
+          from appels
+          where duration >= 190 and n is not null
+          group by 1, 2
+      ),
+      -- premier SMS de la famille autour de la session, avant tout echange
+      sms_famille as (
+          select tous.family_id, tous.n, min(sms.created_at) as t_famille
+          from tous
+          inner join sms
+                  on sms.family_id = tous.family_id::varchar
+                 and sms.direction = 'inbound'
+                 and sms.created_at >= dateadd(day, -3, tous.debut)
+                 and sms.created_at <= dateadd(day, 7, tous.fin)
+          left join premier_echange
+                 on premier_echange.family_id = tous.family_id::varchar and premier_echange.n = tous.n
+          where tous.statut is not null
+            and tous.fin <= current_date and tous.fin >= dateadd(month, -12, current_date)
+            and (premier_echange.t_echange is null or sms.created_at < premier_echange.t_echange)
+          group by 1, 2
+      ),
+      -- ma reponse : le premier SMS ou le premier appel qui suit
+      reponses as (
+          select family_id, created_at as t from sms where direction = 'outbound'
+          union all
+          select family_id, started_at from appels where direction = 'outbound'
+      ),
+      delai as (
+          select sms_famille.family_id, sms_famille.n,
+                 datediff(minute, sms_famille.t_famille, min(reponses.t)) as minutes
+          from sms_famille
+          left join reponses
+                 on reponses.family_id = sms_famille.family_id::varchar
+                and reponses.t > sms_famille.t_famille
+          group by sms_famille.family_id, sms_famille.n, sms_famille.t_famille
+      ),
+      classe as (
+          select family_id, n,
+                 case when minutes < 60   then '1 Dans l''heure'
+                      when minutes < 1440 then '2 Dans les 24 h'
+                      else '3 Plus tard' end as delai
+          from delai
+      ),
+      moi_rep as (
+          select classe.delai, count(*) as nb
+          from moi
+          inner join classe on classe.family_id = moi.family_id and classe.n = moi.n
+          group by 1
+      ),
+      tous_rep as (
+          select classe.delai, count(*) as nb, count_if(tous.statut = 'OK') as ok
+          from tous
+          inner join classe on classe.family_id = tous.family_id and classe.n = tous.n
+          group by 1
+      ),
+      moi_total  as (select coalesce(sum(nb), 0) as total from moi_rep),
+      tous_total as (select coalesce(sum(nb), 0) as total from tous_rep)
+      select tous_rep.delai                                                             as "Ma reponse",
+             iff(moi_total.total >= 20,
+                 round(100.0 * coalesce(moi_rep.nb, 0) / moi_total.total, 1), null)     as "Moi",
+             round(100.0 * tous_rep.nb / nullif(tous_total.total, 0), 1)                as "Collectif",
+             coalesce(moi_rep.nb, 0)                                                    as "Mes familles",
+             round(100.0 * tous_rep.ok / nullif(tous_rep.nb, 0), 1)                     as "Appels OK ensuite (collectif)"
+      from tous_rep
+      cross join moi_total
+      cross join tous_total
+      left join moi_rep on moi_rep.delai = tous_rep.delai
+      order by 1
+
+  - name: Titre mission
+    tab: Mes statistiques (12 mois)
+    display: heading
+    row: 27
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: La petite mission
+
+  - name: Mon taux de petites missions contre la moyenne collective
+    tab: Mes statistiques (12 mois)
+    display: line
+    row: 28
+    col: 0
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Part de mes appels OK a l'issue desquels une petite mission a ete posee,
+      en moyenne glissante sur trois mois (ratio des sommes), sur douze mois, face a la moyenne de la communaute. C'est la
+      metrique ou l'ecart individuel est le plus large du programme : de 12 % a
+      89 % selon les personnes.
+      CORRIGE LE 2026-11-03 : meme defaut de filtre que la carte du taux
+      d'appels OK, la serie « Moi » melangeait les appels 1 a 3 de tout le
+      monde.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "%"
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 super_table.is_call0_goals as pm0, super_table.is_call1_goals as pm1,
+                 super_table.is_call2_goals as pm2, super_table.is_call3_goals as pm3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      moi as (
+          select family_id, 0 as session, s0 as statut, pm0 as pm, f0 as fin from moi_base
+          union all select family_id, 1, s1, pm1, f1 from moi_base
+          union all select family_id, 2, s2, pm2, f2 from moi_base
+          union all select family_id, 3, s3, pm3, f3 from moi_base
+      ),
+      tous as (
+          select st.family_id, 0 as session, st.call_0_status as statut,
+                 st.is_call0_goals as pm, g.date_call0_end::date as fin
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 1, st.call1_status, st.is_call1_goals, g.date_call1_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 2, st.call2_status, st.is_call2_goals, g.date_call2_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+          union all
+          select st.family_id, 3, st.call3_status, st.is_call3_goals, g.date_call3_end::date
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      moi_mois as (
+          select date_trunc('month', fin)::date as mois,
+                 count_if(pm = 1) as num, count(*) as den
+          from (select family_id, session, max(statut) as statut, max(pm) as pm, max(fin) as fin from moi group by 1, 2)
+          where fin <= current_date
+            and fin >= dateadd(month, -13, date_trunc('month', current_date))
+            and statut = 'OK'
+          group by 1
+      ),
+      tous_mois as (
+          select date_trunc('month', fin)::date as mois,
+                 count_if(pm = 1) as num, count(*) as den
+          from (select family_id, session, max(statut) as statut, max(pm) as pm, max(fin) as fin from tous group by 1, 2)
+          where fin <= current_date
+            and fin >= dateadd(month, -13, date_trunc('month', current_date))
+            and statut = 'OK'
+          group by 1
+      ),
+      mois as (
+          select dateadd(month, -n.seq, date_trunc('month', current_date))::date as mois
+          from (select row_number() over (order by seq4()) - 1 as seq from table(generator(rowcount => 14))) as n
+      ),
+      cumul as (
+          select mois.mois,
+                 sum(coalesce(moi_mois.num, 0))  over (order by mois.mois rows between 2 preceding and current row) as moi_num,
+                 sum(coalesce(moi_mois.den, 0))  over (order by mois.mois rows between 2 preceding and current row) as moi_den,
+                 sum(coalesce(tous_mois.num, 0)) over (order by mois.mois rows between 2 preceding and current row) as tous_num,
+                 sum(coalesce(tous_mois.den, 0)) over (order by mois.mois rows between 2 preceding and current row) as tous_den
+          from mois
+          left join moi_mois  on moi_mois.mois  = mois.mois
+          left join tous_mois on tous_mois.mois = mois.mois
+      )
+      select mois                                                                         as "Mois",
+             iff(moi_den >= 20, round(100.0 * moi_num / moi_den, 1), null)               as "Moi",
+             round(100.0 * tous_num / nullif(tous_den, 0), 1)                             as "Moyenne collective",
+             moi_den                                                                      as "Mes appels OK sur 3 mois"
+      from cumul
+      where mois >= dateadd(month, -11, date_trunc('month', current_date))
+      order by 1
+
+  - name: Ce que mes familles font de la petite mission
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 28
+    col: 12
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      A l'appel suivant, ce que mes familles disent avoir fait de la petite
+      mission posee a l'appel precedent — reussie, essayee, pas essayee — sur
+      les sessions closes depuis douze mois, face au collectif. Parmi les
+      missions effectivement suivies : « Pas de PM » et « pas assez
+      d'information » ecartes.
+      Le taux de petites missions dit si la mission est posee ; celui-ci dit si
+      elle est a la portee du parent. Une part de « pas essayee » au-dessus du
+      collectif peut signaler des missions trop ambitieuses ou trop dictees.
+    visualization:
+      graph.dimensions: [Mission]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "% des missions suivies"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call1_previous_goals_follow_up as u1, super_table.call2_previous_goals_follow_up as u2,
+                 super_table.call3_previous_goals_follow_up as u3,
+                 groups.date_call1_end::date as f1, groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call1_previous_goals_follow_up as u1, st.call2_previous_goals_follow_up as u2,
+                 st.call3_previous_goals_follow_up as u3,
+                 g.date_call1_end::date as f1, g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      moi as (
+          select family_id, n, max(suivi) as suivi, max(fin) as fin from (
+              select family_id, 1 as n, u1 as suivi, f1 as fin from moi_base
+              union all select family_id, 2, u2, f2 from moi_base
+              union all select family_id, 3, u3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(suivi) as suivi, max(fin) as fin from (
+              select family_id, 1 as n, u1 as suivi, f1 as fin from tous_base
+              union all select family_id, 2, u2, f2 from tous_base
+              union all select family_id, 3, u3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select suivi, round(100.0 * count(*) / sum(count(*)) over (), 1) as taux
+          from moi
+          where suivi in ('PM réussie', 'PM essayée', 'PM non essayée')
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select suivi, round(100.0 * count(*) / sum(count(*)) over (), 1) as taux
+          from tous
+          where suivi in ('PM réussie', 'PM essayée', 'PM non essayée')
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      )
+      select case tous_rep.suivi when 'PM réussie' then '1 Reussie'
+                                 when 'PM essayée' then '2 Essayee'
+                                 else '3 Pas essayee' end    as "Mission",
+             moi_rep.taux                                    as "Moi",
+             tous_rep.taux                                   as "Moyenne collective"
+      from tous_rep
+      left join moi_rep on moi_rep.suivi = tous_rep.suivi
+      order by 1
+
+  - name: Leviers mission
+    tab: Mes statistiques (12 mois)
+    display: text
+    row: 34
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qui aide** *(ordres de grandeur du 10 novembre 2026)*
+
+      - **Proposer une petite mission jusqu'au dernier appel** : il y en a une apres 63 % des appels 0 et 1, mais 53 % des appels 2 et 3.
+      - **Laisser le parent choisir sa mission** : reussie a 85-90 % si elle vient de lui ou se construit a deux, 69 % si je la propose.
+      - **Poser une mission a chaque appel OK** : l'appel suivant est alors OK dans 71 % des cas, 64 % sans mission.
+
+  - name: Mon taux de petites missions appel par appel
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 38
+    col: 0
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Part de mes appels OK a l'issue desquels une petite mission a ete posee,
+      pour chacun des quatre appels du parcours, face a la moyenne collective.
+      Sessions closes dans les douze derniers mois.
+      Le taux d'ensemble de la carte du dessus cache ou la mission se perd :
+      collectivement elle est posee apres 63 % des appels 0 et 1, et apres
+      53 % seulement des appels 2 et 3 (mesure du 2026-11-10). Vingt
+      accompagnantes sur quarante et une perdent plus de 10 points entre les
+      deux moities du parcours. Un appel ou je suis nettement sous le collectif
+      est l'endroit ou regagner des missions.
+      Denominateur : mes appels OK de cet appel-la. Masque sous 20 appels OK.
+    visualization:
+      graph.dimensions: [Appel]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "% des appels OK"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 super_table.call_0_status as s0, super_table.call1_status as s1,
+                 super_table.call2_status as s2, super_table.call3_status as s3,
+                 super_table.is_call0_goals as pm0, super_table.is_call1_goals as pm1,
+                 super_table.is_call2_goals as pm2, super_table.is_call3_goals as pm3,
+                 groups.date_call0_end::date as f0, groups.date_call1_end::date as f1,
+                 groups.date_call2_end::date as f2, groups.date_call3_end::date as f3
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      tous_base as (
+          select st.family_id,
+                 st.call_0_status as s0, st.call1_status as s1, st.call2_status as s2, st.call3_status as s3,
+                 st.is_call0_goals as pm0, st.is_call1_goals as pm1,
+                 st.is_call2_goals as pm2, st.is_call3_goals as pm3,
+                 g.date_call0_end::date as f0, g.date_call1_end::date as f1,
+                 g.date_call2_end::date as f2, g.date_call3_end::date as f3
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+      ),
+      moi as (
+          select family_id, n, max(statut) as statut, max(pm) as pm, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, pm0 as pm, f0 as fin from moi_base
+              union all select family_id, 1, s1, pm1, f1 from moi_base
+              union all select family_id, 2, s2, pm2, f2 from moi_base
+              union all select family_id, 3, s3, pm3, f3 from moi_base
+          ) group by 1, 2
+      ),
+      tous as (
+          select family_id, n, max(statut) as statut, max(pm) as pm, max(fin) as fin from (
+              select family_id, 0 as n, s0 as statut, pm0 as pm, f0 as fin from tous_base
+              union all select family_id, 1, s1, pm1, f1 from tous_base
+              union all select family_id, 2, s2, pm2, f2 from tous_base
+              union all select family_id, 3, s3, pm3, f3 from tous_base
+          ) group by 1, 2
+      ),
+      moi_rep as (
+          select n, count(*) as nb, count_if(pm = 1) as missions
+          from moi
+          where statut = 'OK'
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      ),
+      tous_rep as (
+          select n, count(*) as nb, count_if(pm = 1) as missions
+          from tous
+          where statut = 'OK'
+            and fin <= current_date and fin >= dateadd(month, -12, current_date)
+          group by 1
+      )
+      select 'Appel ' || tous_rep.n::varchar                                          as "Appel",
+             iff(moi_rep.nb >= 20, round(100.0 * moi_rep.missions / moi_rep.nb, 1), null) as "Moi",
+             round(100.0 * tous_rep.missions / nullif(tous_rep.nb, 0), 1)             as "Moyenne collective",
+             moi_rep.nb                                                               as "Mes appels OK"
+      from tous_rep
+      left join moi_rep on moi_rep.n = tous_rep.n
+      order by tous_rep.n
+
+  - name: D'ou vient la mission, et ce que la famille en fait
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 38
+    col: 12
+    size_x: 12
+    size_y: 6
+    description: >
+      CHIFFRE COLLECTIF, le filtre « Accompagnante » ne s'y applique pas.
+      Selon que la mission a ete proposee par le parent, construite a deux ou
+      proposee par l'accompagnante : ce que la famille dit en avoir fait a
+      l'appel suivant.
+      Sur les appels enregistres avec l'accord du parent et notes sur la grille
+      d'appel (fact.aircall_analysis), mission posee, douze derniers mois ; le
+      nombre de missions suivies par categorie est en derniere colonne. Environ
+      300 missions au 2026-11-10, toutes entre avril et septembre 2026 :
+      l'echantillon ne grossit que si une nouvelle passe de notation est
+      lancee, et il se videra en glissant.
+      Trois limites. C'est un echantillon et non tous les appels. L'origine de
+      la mission est jugee par un modele sur la transcription. Et le lien n'est
+      pas un effet : un parent implique propose sa mission ET la fait.
+    visualization:
+      graph.dimensions: [Qui propose la mission]
+      graph.metrics: [Reussie, Essayee, Pas essayee]
+      stackable.stack_type: stacked
+      graph.y_axis.title_text: "% des missions suivies"
+      graph.show_values: true
+      graph.show_stack_values: series
+    sql: |
+      with notes as (
+          select a.family_id::varchar          as family_id,
+                 a.call_session                as n,
+                 a.segmentation_origine_pm     as origine
+          from fact.aircall_analysis as a
+          where a.has_segmentation = 1
+            and a.segmentation_accord_enregistrement = 'accord'
+            and a.call_status = 'OK'
+            and a.is_call_goals = 1
+            and a.segmentation_origine_pm in ('parent', 'co_construite', 'accompagnante')
+            and a.date_call_started >= dateadd(month, -12, current_date)
+      ),
+      suivis as (
+          select family_id, n, max(suivi) as suivi from (
+              select st.family_id::varchar as family_id, 0 as n, st.call1_previous_goals_follow_up as suivi
+              from fact.super_table as st
+              union all
+              select st.family_id::varchar, 1, st.call2_previous_goals_follow_up from fact.super_table as st
+              union all
+              select st.family_id::varchar, 2, st.call3_previous_goals_follow_up from fact.super_table as st
+          )
+          where suivi in ('PM réussie', 'PM essayée', 'PM non essayée')
+          group by 1, 2
+      )
+      select case notes.origine
+                 when 'parent'        then '1 Le parent'
+                 when 'co_construite' then '2 A deux'
+                 else                      '3 L''accompagnante'
+             end                                                                    as "Qui propose la mission",
+             round(100.0 * count_if(suivis.suivi = 'PM réussie') / count(*), 1)     as "Reussie",
+             round(100.0 * count_if(suivis.suivi = 'PM essayée') / count(*), 1)     as "Essayee",
+             round(100.0 * count_if(suivis.suivi = 'PM non essayée') / count(*), 1) as "Pas essayee",
+             count(*)                                                               as "Missions suivies"
+      from notes
+      inner join suivis on suivis.family_id = notes.family_id and suivis.n = notes.n
+      group by 1
+      order by 1
+
+  - name: Titre rendez-vous
+    tab: Mes statistiques (12 mois)
+    display: heading
+    row: 44
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Le rendez-vous
+
+  - name: Mon taux de proposition de rendez-vous
+    tab: Mes statistiques (12 mois)
+    display: line
+    row: 45
+    col: 0
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Part de mes familles a qui j'ai envoye le lien de prise de rendez-vous,
+      par cohorte depuis le deploiement de fevrier 2026 et sur douze mois au
+      plus, face au collectif.
+      C'est le levier que l'accompagnante controle entierement. A cohorte
+      egale, les familles des accompagnantes qui l'envoient font environ
+      +7 points d'appels OK de plus que leur projection (skill analyse-cohorte,
+      sql/07) ; le gain se lit surtout en efficacite -- plus de familles jointes
+      au premier essai, moins de tentatives (sql/11).
+      Maille famille : une fratrie compte une fois.
+      La pratique est franchement en tout ou rien : sur les cohortes de la
+      rentree, sept accompagnantes sont a 0 % et presque toutes les autres entre
+      95 et 100 %. Il n'y a quasiment personne au milieu -- etre a zero se voit
+      donc du premier coup d'oeil.
+      Les enfants sans accompagnante affectee sont exclus des deux series : ils
+      sont 596 sur la rentree, tous sans statut d'appel, et tireraient le
+      collectif vers le bas sans correspondre a personne.
+    visualization:
+      graph.dimensions: [Debut des appels]
+      graph.metrics: [Moi, Collectif]
+      graph.y_axis.title_text: "%"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+    sql: |
+      with moi as (
+          select super_table.family_id,
+                 coalesce(super_table.has_booking_proposal_call0, 0) as propose,
+                 groups.date_call0_start::date                       as debut,
+                 groups.date_call0_end::date                         as fin
+          from fact.super_table
+          inner join dim.groups as groups on groups.group_name = super_table.cohort_name
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+      ),
+      tous as (
+          select st.family_id,
+                 coalesce(st.has_booking_proposal_call0, 0) as propose,
+                 g.date_call0_start::date                   as debut,
+                 g.date_call0_end::date                     as fin
+          from fact.super_table as st
+          inner join dim.groups as g on g.group_name = st.cohort_name
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+      ),
+      moi_coh as (
+          select debut, round(100.0 * avg(propose), 1) as taux
+          from (select family_id, debut, max(propose) as propose, max(fin) as fin from moi group by 1, 2)
+          where fin <= current_date and debut >= greatest('2026-02-01'::date, dateadd(month, -12, current_date)::date) group by 1
+      ),
+      tous_coh as (
+          select debut, round(100.0 * avg(propose), 1) as taux
+          from (select family_id, debut, max(propose) as propose, max(fin) as fin from tous group by 1, 2)
+          where fin <= current_date and debut >= greatest('2026-02-01'::date, dateadd(month, -12, current_date)::date) group by 1
+      )
+      select tous_coh.debut as "Debut des appels", moi_coh.taux as "Moi", tous_coh.taux as "Collectif"
+      from tous_coh
+      left join moi_coh on moi_coh.debut = tous_coh.debut
+      order by 1
+
+  - name: Mes familles jointes au premier essai, avant et depuis le rendez-vous
+    tab: Mes statistiques (12 mois)
+    display: bar
+    row: 45
+    col: 12
+    size_x: 12
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Au premier appel, part de mes familles jointes des le premier essai,
+      avant le dispositif de rendez-vous (cohortes demarrees de fevrier 2025 a
+      janvier 2026) et depuis (cohortes demarrees depuis mai 2026, douze mois
+      au plus), face au collectif. C'est la ou le rendez-vous change quelque
+      chose : sur le collectif, environ +10 points de familles jointes au
+      premier essai (skill analyse-cohorte, sql/11).
+      Rapporte a toutes les familles traitees, pas aux seules jointes. Ma part
+      de familles ayant recu le lien sur la periode est en colonne : une
+      accompagnante qui ne l'envoie pas ne doit pas s'attendre a un gain.
+      Avant/apres brut : la saison et les sources changent aussi entre les deux
+      periodes, d'ou la comparaison au collectif sur les memes periodes.
+      Periode masquee sous 20 familles.
+    visualization:
+      graph.dimensions: [Periode]
+      graph.metrics: [Moi, Moyenne collective]
+      graph.y_axis.title_text: "% jointes au premier essai"
+      graph.show_values: true
+    sql: |
+      with moi_base as (
+          select super_table.family_id,
+                 max(groups.date_call0_start)::date                  as debut,
+                 max(groups.date_call0_end)::date                    as fin,
+                 max(nullif(trim(super_table.call_0_status), ''))    as statut,
+                 max(super_table.nb_of_tries_call0)                  as tentative,
+                 max(coalesce(super_table.has_booking_proposal_call0, 0)) as lien
+          from fact.super_table
+          inner join dim.child  as child  on child.child_id  = super_table.child_id
+          inner join dim.groups as groups on groups.group_id = child.group_id
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            and nullif(trim(super_table.supporter_name), '') is not null
+            [[and {{accompagnante}}]]
+          group by 1
+      ),
+      tous_base as (
+          select st.family_id,
+                 max(g.date_call0_start)::date              as debut,
+                 max(g.date_call0_end)::date                as fin,
+                 max(nullif(trim(st.call_0_status), ''))    as statut,
+                 max(st.nb_of_tries_call0)                  as tentative,
+                 max(coalesce(st.has_booking_proposal_call0, 0)) as lien
+          from fact.super_table as st
+          inner join dim.child  as c on c.child_id = st.child_id
+          inner join dim.groups as g on g.group_id = c.group_id
+          where not coalesce(st.is_excluded_from_analytics, false)
+            and nullif(trim(st.supporter_name), '') is not null
+          group by 1
+      ),
+      moi as (
+          select case when debut between '2025-02-01' and '2026-01-31' then '1 Avant le dispositif'
+                      when debut >= greatest('2026-05-01'::date, dateadd(month, -12, current_date)::date)
+                           then '2 Depuis (regime etabli)' end              as periode,
+                 count(*)                                                    as nb,
+                 round(100.0 * count_if(tentative = '1ère tentative') / count(*), 1) as taux,
+                 round(100.0 * avg(lien), 1)                                 as lien
+          from moi_base
+          where fin <= current_date and statut is not null
+          group by 1
+      ),
+      tous as (
+          select case when debut between '2025-02-01' and '2026-01-31' then '1 Avant le dispositif'
+                      when debut >= greatest('2026-05-01'::date, dateadd(month, -12, current_date)::date)
+                           then '2 Depuis (regime etabli)' end              as periode,
+                 round(100.0 * count_if(tentative = '1ère tentative') / count(*), 1) as taux
+          from tous_base
+          where fin <= current_date and statut is not null
+          group by 1
+      )
+      select tous.periode                         as "Periode",
+             iff(moi.nb >= 20, moi.taux, null)    as "Moi",
+             tous.taux                            as "Moyenne collective",
+             moi.lien                             as "Mes familles ayant recu le lien",
+             moi.nb                               as "Mes familles"
+      from tous
+      left join moi on moi.periode = tous.periode
+      where tous.periode is not null
+      order by 1
+
+  - name: Leviers rendez-vous
+    tab: Mes statistiques (12 mois)
+    display: text
+    row: 51
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **A retenir** *(mesure du 10 novembre 2026)*
+
+      - **L'envoi du lien ne depend plus de moi** : depuis septembre 2026, plus de huit familles sur dix le recoivent.
+      - **Ce qui compte, c'est que la famille reserve** : la moitie sont alors jointes au premier essai, une sur cinq sinon.
+      - **Retenter dans la journee apres un rendez-vous sans reponse** : 63 % d'appels OK au final, 36 % quand on ne retente pas.
+
+  - name: Titre ma session
+    tab: Mes statistiques (12 mois)
+    display: heading
+    row: 55
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Mes familles
+
+  - name: Mes familles suivies par mois
+    tab: Mes statistiques (12 mois)
+    display: line
+    row: 56
+    col: 0
+    size_x: 24
+    size_y: 6
+    filters: [accompagnante]
+    description: >
+      Photo prise le 15 de chaque mois, sur douze mois : familles dont un enfant
+      est alors en statut « active », celles entrees depuis la photo precedente,
+      et celles passees en desengagement. Les trois se lisent ensemble : le
+      stock bouge de la difference entre les deux autres. Une treizieme photo,
+      plus ancienne, sert de reference au premier mois puis est ecartee : sans
+      elle, tout le stock du premier mois passerait pour des entrees.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Familles suivies, Nouvelles familles, Familles desengagees]
+    sql: |
+      with photos as (
+          select dateadd(day, 14, date_trunc('month', dateadd(month, -n.seq, current_date)))::date as photo
+          from (select row_number() over (order by seq4()) - 1 as seq from table(generator(rowcount => 14))) as n
+          where dateadd(day, 14, date_trunc('month', dateadd(month, -n.seq, current_date))) <= current_date
+          qualify row_number() over (order by photo desc) <= 13
+      ),
+      familles as (
+          select super_table.family_id, super_table.child_id
+          from fact.super_table
+          where not coalesce(super_table.is_excluded_from_analytics, false)
+            [[and {{accompagnante}}]]
+      ),
+      etats as (
+          select photos.photo, familles.family_id, cls.group_status
+          from photos
+          cross join familles
+          inner join fact.child_life_status as cls
+                  on cls.item_id = familles.child_id
+                 and cls.date_from <= photos.photo
+                 and (cls.date_to is null or cls.date_to > photos.photo)
+      ),
+      par_famille as (
+          select photo, family_id, max(group_status) as statut
+          from etats group by 1, 2
+      ),
+      avec_precedent as (
+          select photo, family_id, statut,
+                 lag(statut) over (partition by family_id order by photo) as statut_precedent
+          from par_famille
+      )
+      select photo                                                                     as "Mois",
+             count_if(statut = 'active')                                               as "Familles suivies",
+             count_if(statut = 'active' and statut_precedent is null)                  as "Nouvelles familles",
+             count_if(statut = 'disengaged' and statut_precedent <> 'disengaged')      as "Familles desengagees"
+      from avec_precedent
+      where photo > (select min(photo) from photos)
+      group by 1
+      order by 1
