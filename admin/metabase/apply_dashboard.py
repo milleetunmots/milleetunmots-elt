@@ -313,14 +313,19 @@ def applique(spec, mb, collection_id, base_id, champs, connues):
         mb.appel("PUT", "/api/dashboard/%d" % did,
                  {"name": spec["name"], "description": spec.get("description")})
     else:
+        actuel = {}
         did = mb.appel("POST", "/api/dashboard", {"name": spec["name"],
                                                   "description": spec.get("description"),
                                                   "collection_id": collection_id})["id"]
 
-    # Les onglets portent un id negatif a la creation ; Metabase les renumerote
-    # et renvoie la correspondance dans sa reponse.
-    onglets = [{"id": -(i + 1), "name": nom} for i, nom in enumerate(spec.get("tabs", []))]
-    index_onglet = {nom: -(i + 1) for i, nom in enumerate(spec.get("tabs", []))}
+    # Un onglet deja present (meme nom) garde son identifiant. Sans cela chaque
+    # apply recreait tous les onglets : l'adresse « ?tab=<id> » qu'un lecteur
+    # avait ouverte ou enregistree ne designait plus rien, et le renvoyait sur
+    # le premier onglet. Un onglet nouveau porte un id negatif, que Metabase
+    # renumerote.
+    deja = {o["name"]: o["id"] for o in (actuel.get("tabs") or [])}
+    index_onglet = {nom: deja.get(nom, -(i + 1)) for i, nom in enumerate(spec.get("tabs", []))}
+    onglets = [{"id": index_onglet[nom], "name": nom} for nom in spec.get("tabs", [])]
 
     parametres = [{"id": hashlib.md5(f["slug"].encode()).hexdigest()[:8], "slug": f["slug"],
                    "name": f["display_name"], "type": f.get("type", "string/="),
