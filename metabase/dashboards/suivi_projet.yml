@@ -64,6 +64,16 @@
 # NE JAMAIS SOMMER LES ANNEES sur la portee ni sur les places : un meme enfant
 # compte sur deux annees consecutives. L'historique en bas de page se lit annee
 # par annee, jamais en cumul.
+#
+# LE CUMUL MENSUEL, LUI, EST DANS L'ANNEE (demande de l'utilisateur,
+# 2026-10-30). Il ne somme pas les annees : il deroule l'annee en cours mois par
+# mois, entrees cumulees plus reports, pour retomber en decembre sur les tuiles.
+# La tuile des entrees compte les cohortes PLANIFIEES plus tard dans l'annee
+# (891 enfants en novembre-decembre au 30 octobre 2026) : sans les isoler en
+# serie a part, la barre du mois courant ne retomberait pas sur la tuile.
+# On y pose le quota vendu au prorata de l'annee ecoulee -- seule entorse a la
+# regle « deux nombres, pas de taux » ci-dessus, demandee explicitement : c'est
+# un repere de rythme trace, pas un pourcentage affiche.
 
 name: Suivi de projet — engagements par financeur
 description: >
@@ -265,10 +275,112 @@ cards:
       order by quota_vendu desc
       limit 12
 
-  - name: Titre historique
+  - name: Titre millesimes
     tab: Par financeur
     display: heading
     row: 20
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Mois par mois — les enfants en cohorte cumules, face au quota au prorata de l'annee
+
+  - name: Projet · Enfants en cohorte cumules et avancement de l'annee
+    tab: Par financeur
+    display: combo
+    filters: [financeur]
+    row: 21
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Les douze mois de l'annee en cours, en cumul. Chaque barre empile les
+      enfants entres depuis le 1er janvier dont la cohorte a deja demarre, ceux
+      dont la cohorte est planifiee plus tard dans l'annee, et les reportes de
+      l'annee precedente, constants puisqu'ils sont tous la des janvier. La barre
+      de decembre retombe exactement sur les tuiles du haut : la tuile des
+      entrees compte aussi les cohortes planifiees, d'ou la part hachuree des
+      derniers mois.
+      La ligne pointillee est le quota vendu au prorata de l'annee ecoulee a la
+      fin de chaque mois. Elle se compare aux seules entrees, le bas de la pile :
+      un report a deja ete compte l'annee de son arrivee.
+      Repere de rythme lineaire, pas un objectif mensuel : les cohortes
+      demarrent par vagues, et un mois sans demarrage (juillet) fait mecaniquement
+      decrocher la barre de la ligne.
+    visualization:
+      graph.dimensions: [Mois]
+      graph.metrics: [Entres (cohorte demarree), Entres (cohorte planifiee), Reportes de l'an passe, Quota au prorata de l'annee]
+      stackable.stack_type: stacked
+      graph.y_axis.title_text: enfants, en cumul
+      series_settings:
+        Entres (cohorte demarree):
+          display: bar
+          color: "#88BF4D"
+        Entres (cohorte planifiee):
+          display: bar
+          color: "#C5E0A5"
+        Reportes de l'an passe:
+          display: bar
+          color: "#F2A86F"
+        Quota au prorata de l'annee:
+          display: line
+          color: "#509EE3"
+          line.style: dotted
+          line.marker_enabled: true
+    sql: |
+      with annee as (
+          select max(annee) as annee
+          from analytics.engagements_par_projet
+          where quota_vendu is not null
+      ),
+      mois as (
+          select
+              dateadd('month', row_number() over (order by seq4()) - 1,
+                      date_from_parts(a.annee, 1, 1)) as mois
+          from table(generator(rowcount => 12))
+          cross join annee as a
+      ),
+      enfants as (
+          select
+              e.rattachement_temporel,
+              e.date_debut_accompagnement
+          from fact.suivi_engagements_enfant as e
+          inner join analytics.engagements_par_projet
+                  on engagements_par_projet.project_code = e.project_code
+                 and engagements_par_projet.annee        = e.annee_suivi
+          where e.annee_suivi = (select annee from annee)
+            and e.is_en_cohorte_dans_annee
+            and not coalesce(e.is_cohorte_exclue, false)
+            and not e.is_source_test
+            [[and {{financeur}}]]
+      ),
+      quota as (
+          select sum(quota_vendu) as quota_vendu
+          from analytics.engagements_par_projet
+          where annee = (select annee from annee)
+            [[and {{financeur}}]]
+      )
+      select
+          to_char(m.mois, 'YYYY-MM')                                   as "Mois",
+          count_if(e.rattachement_temporel = 'annee_courante'
+                   and e.date_debut_accompagnement <= current_date)    as "Entres (cohorte demarree)",
+          count_if(e.rattachement_temporel = 'annee_courante'
+                   and e.date_debut_accompagnement > current_date)     as "Entres (cohorte planifiee)",
+          count_if(e.rattachement_temporel = 'annee_precedente')       as "Reportes de l'an passe",
+          round(any_value(q.quota_vendu)
+                * dayofyear(last_day(m.mois))
+                / dayofyear(date_from_parts(year(m.mois), 12, 31)))    as "Quota au prorata de l'annee"
+      from mois as m
+      cross join quota as q
+      left join enfants as e
+             on e.rattachement_temporel = 'annee_precedente'
+             or e.date_debut_accompagnement <= last_day(m.mois)
+      group by m.mois
+      order by m.mois
+
+  - name: Titre historique
+    tab: Par financeur
+    display: heading
+    row: 28
     col: 0
     size_x: 24
     size_y: 1
@@ -278,7 +390,7 @@ cards:
     tab: Par financeur
     display: bar
     filters: [financeur]
-    row: 21
+    row: 29
     col: 0
     size_x: 24
     size_y: 7
@@ -306,7 +418,7 @@ cards:
   - name: Notes de lecture projet
     tab: Par financeur
     display: text
-    row: 28
+    row: 36
     col: 0
     size_x: 24
     size_y: 6
