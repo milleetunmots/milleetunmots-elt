@@ -13,13 +13,32 @@
 # contre 0,63 pour un seuil fixe de 90 jours, avec moins d'alertes et des
 # sources plus volumineuses attrapees.
 #
-# L'ALERTE PORTE SUR UNE SEULE CARTE, « Nouvelles sources inactives ». Elle ne
-# liste que les sources ayant franchi leur seuil dans les 7 derniers jours, pour
-# que chaque source n'arrive qu'une fois dans la boite mail. L'alerte Metabase
-# (« envoyer quand la question a des resultats ») se pose sur cette carte, hors
-# spec : l'outil d'apply ne gere pas les alertes. Les en_baisse et
+# L'ALERTE PORTE SUR UNE SEULE CARTE, « Nouvelles sources inactives du jour ».
+# Elle ne liste que les entrants du jour : les sources dont la bascule en
+# inactive tombe depuis le run dbt precedent (demande du 2026-11-24, elle
+# listait avant les 7 derniers jours). Chaque source n'arrive donc qu'une fois.
+# L'alerte Metabase (« envoyer quand la question a des resultats »,
+# quotidienne) se pose sur cette carte, hors spec : l'outil d'apply ne gere pas
+# les alertes.
+#
+# « DU JOUR » SE LIT DANS LA TABLE, PAS DANS current_date. Le compte Snowflake
+# est a l'heure de Los Angeles : le run de 01:00 (Paris) calcule les statuts
+# avec la date de la veille. La carte retrouve donc la date de calcul
+# (derniere inscription + jours sans inscription, la meme sur toutes les
+# lignes). Le run passe du lundi au vendredi : celui du lundi rattrape les
+# bascules de vendredi, samedi et dimanche. Si la table n'a pas ete
+# reconstruite cette nuit, la carte reste vide plutot que de renvoyer la
+# veille -- mais les bascules d'une nuit sans run sont alors perdues. Les en_baisse et
 # jamais_demarree n'ont pas de date de bascule -- il faudrait un historique des
 # statuts -- et restent donc dans la liste complete, pas dans l'alerte.
+#
+# LA SECONDE ALERTE, « Bravo Ines… » (carte 1763), felicite dans Slack
+# (#partenaire_a_relancer) les sources sorties de la liste parce qu'elles ont
+# de nouveau inscrit (demande du 2026-11-24). Elle lit
+# analytics.sources_sorties, qui recalcule le statut d'avant faute
+# d'historique. Une sortie sans inscription (fenetre qui glisse, archivage)
+# n'est pas felicitee. Environ 2 a 3 sources par semaine au backtest
+# d'octobre-novembre 2026.
 #
 # LES EMAILS SONT INCOMPLETS. La saisie de l'email du pro n'existe que depuis
 # aout 2026 et couvre un tiers des inscriptions : une source silencieuse depuis
@@ -129,23 +148,25 @@ cards:
     col: 0
     size_x: 24
     size_y: 1
-    text: Alerte de la semaine · sources qui viennent d'arrêter d'inscrire
+    text: Alerte du jour · sources qui viennent d'arrêter d'inscrire
 
-  - name: Sources · Nouvelles sources inactives (7 derniers jours)
+  - name: Sources · Nouvelles sources inactives du jour
     display: table
     row: 4
     col: 0
     size_x: 24
     size_y: 4
     description: >
-      Sources ayant franchi leur seuil de silence dans les 7 derniers jours.
-      C'est la carte qui porte l'alerte : chaque source n'y apparait qu'une
-      semaine, donc n'arrive qu'une fois dans la boite mail. Les filtres du
+      Sources entrees aujourd'hui dans « N'inscrit plus » : seuil de silence
+      franchi depuis le calcul precedent (le lundi, depuis vendredi). C'est la
+      carte qui porte l'alerte : chaque source n'y apparait qu'un jour, donc
+      n'arrive qu'une fois dans la boite mail. Vide si les statuts n'ont pas
+      ete recalcules cette nuit. Les filtres du
       dashboard ne touchent pas l'alerte : elle execute la question enregistree,
       sans eux. Cliquer une source trace ses inscriptions dans la courbe du bas.
     filters: [financeur, source]
     card_settings:
-      card.title: Arrêt constaté ces 7 derniers jours
+      card.title: Arrêt constaté aujourd'hui
       column_settings:
         '["name","Source"]':
           click_behavior:
@@ -158,6 +179,13 @@ cards:
         '["name","Pourquoi"]':
           text_wrapping: true
     sql: |
+      -- date a laquelle les statuts ont ete calcules (la veille, heure de
+      -- Los Angeles, pour le run de 01:00 a Paris)
+      with calcul as (
+          select max(dateadd(day, jours_sans_inscription, date_derniere_inscription))
+                 as date_calcul
+          from analytics.sources_a_relancer
+      )
       select
           source                       as "Source",
           motif                        as "Pourquoi",
@@ -174,16 +202,55 @@ cards:
           nb_inscriptions_365j         as "Inscriptions sur 12 mois",
           date_creation_source         as "Source creee le",
           date_bascule_inactive        as "Arret constate le"
-      from analytics.sources_a_relancer
+      from analytics.sources_a_relancer, calcul
       where statut = 'inactive'
-        and date_bascule_inactive >= current_date - 7
+        -- statuts recalcules cette nuit, sinon rien : pas de doublon
+        and date_calcul = dateadd(day, -1, convert_timezone('Europe/Paris', current_timestamp)::date)
+        -- bascules depuis le run precedent : le lundi, vendredi a dimanche
+        and date_bascule_inactive > dateadd(day, iff(dayofweekiso(date_calcul) = 7, -3, -1), date_calcul)
         [[and {{financeur}}]]
         [[and {{source}}]]
       order by nb_inscriptions_365j desc
 
+  - name: Titre sorties
+    display: heading
+    row: 8
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Bonne nouvelle du jour · sources qui inscrivent de nouveau
+
+  # Le nom de la carte est le titre du message Slack : c'est lui qui felicite.
+  # Une phrase par ligne etait illisible (tronquee dans le tableau, 2026-11-24).
+  - name: 🍾 Bravo Ines, ces sources inscrivent de nouveau grâce à toi
+    display: table
+    row: 9
+    col: 0
+    size_x: 24
+    size_y: 3
+    description: >
+      Sources qui viennent de sortir de la liste a relancer parce qu'elles ont
+      de nouveau inscrit depuis le calcul precedent (le lundi, depuis jeudi).
+      C'est la carte qui porte l'alerte Slack de #partenaire_a_relancer, une
+      ligne par source. Vide si les statuts n'ont pas ete recalcules cette
+      nuit. Les filtres du dashboard ne s'y appliquent pas.
+    card_settings:
+      card.title: Reparties aujourd'hui
+    sql: |
+      -- regles et dates de calcul : analytics.sources_sorties
+      select
+          source                       as "Source",
+          statut_precedent_libelle     as "Statut quitté",
+          nb_inscriptions_depuis       as "Nouvelles inscriptions",
+          financeur                    as "Financeur"
+      from analytics.sources_sorties
+      -- statuts recalcules cette nuit, sinon rien : pas de doublon
+      where date_calcul = dateadd(day, -1, convert_timezone('Europe/Paris', current_timestamp)::date)
+      order by source
+
   - name: Titre liste
     display: heading
-    row: 17
+    row: 21
     col: 0
     size_x: 24
     size_y: 1
@@ -191,7 +258,7 @@ cards:
 
   - name: Sources · Liste a relancer
     display: table
-    row: 18
+    row: 22
     col: 0
     size_x: 24
     size_y: 10
@@ -253,7 +320,7 @@ cards:
 
   - name: Titre courbe
     display: heading
-    row: 8
+    row: 12
     col: 0
     size_x: 24
     size_y: 1
@@ -261,7 +328,7 @@ cards:
 
   - name: Sources · Inscriptions de la source par mois
     display: combo
-    row: 9
+    row: 13
     col: 0
     size_x: 24
     size_y: 8
@@ -321,7 +388,7 @@ cards:
 
   - name: Note methode
     display: text
-    row: 28
+    row: 32
     col: 0
     size_x: 24
     size_y: 6

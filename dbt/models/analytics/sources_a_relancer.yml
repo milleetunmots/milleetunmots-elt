@@ -74,3 +74,29 @@ models:
           Le même mois un an plus tôt ; null avant le premier mois de la source.
       - name: is_mois_en_cours
         description: Le mois en cours est partiel, à ne pas lire comme une baisse.
+
+  - name: sources_sorties
+    description: >
+      Sources sorties du dashboard « Sources à relancer » parce qu'elles ont de
+      nouveau inscrit : à relancer au calcul précédent, plus au calcul du jour,
+      avec au moins une inscription entre les deux. Une ligne par source sortie
+      au dernier calcul. Le statut précédent est recalculé par la macro
+      activite_sources_au (pas d'historique des statuts). Le calcul du lundi se
+      compare à celui du jeudi, pour couvrir le week-end. Sert l'alerte Slack
+      de #partenaire_a_relancer.
+    columns:
+      - name: source_id
+        tests:
+          - unique
+          - not_null
+      - name: date_calcul
+        description: >
+          Date à laquelle les statuts du jour ont été calculés : la veille du
+          run de 01:00 à Paris, le compte Snowflake étant à l'heure de Los
+          Angeles.
+      - name: statut_precedent
+        tests:
+          - accepted_values:
+              values: ['inactive', 'en_baisse', 'jamais_demarree']
+      - name: nb_inscriptions_depuis
+        description: Inscriptions arrivées entre les deux calculs.
