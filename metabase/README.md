@@ -166,6 +166,7 @@ clause que Metabase générerait.
 |---|---|---|---|
 | `accompagnantes.yml` | `Claude/Accompagnantes` | [119](https://metabase.1001mots.org/dashboard/119) | Les accompagnantes : le programme, et chacune face au collectif |
 | `accompagnantes_v2.yml` | `Claude/Accompagnantes v2` | [123](https://metabase.1001mots.org/dashboard/123) | Deuxième version, à côté du 119 : un panaché du dashboard Mécènes sur douze mois, et les leviers sous chaque métrique individuelle |
+| `accompagnantes_v3.yml` | `Claude/Accompagnantes v3` | [126](https://metabase.1001mots.org/dashboard/126) | Version allégée de la v2 : sans villes ni livres par mois, couleurs par bloc ; onglet 2 réduit à mes appels, joindre (taux OK, rendez-vous) et la petite mission, recommandations regroupées |
 | `fidelity.yml` | `Claude/Suivi Fidelity` | [118](https://metabase.1001mots.org/dashboard/118) | Suivi des engagements du contrat Fidelity |
 | `suivi_projet.yml` | `Claude/Suivi de projet` | [120](https://metabase.1001mots.org/dashboard/120) | Où en est chaque financeur de ce qu'il a contractualisé |
 | `suivi_projet_v2.yml` | `Claude/Suivi de projet v2` | [124](https://metabase.1001mots.org/dashboard/124) | Le même après les retours du métier : enfants inscrits face à l'engagement partenaire, financeurs et règles du métier. Remplacera le 120 |
