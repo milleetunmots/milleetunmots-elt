@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: messages_videos
+    description: >
+      Une ligne par message du programme dont le lien mène à une vidéo de
+      l'appli vidéo, avec ce que la famille en a fait dans les 7 jours : appli
+      ouverte, vidéo lancée, vidéo vue à moitié. La mesure d'intérêt à utiliser
+      pour comparer SMS et RCS, à la place des ouvertures de lien. Règle de
+      rattachement et limites en tête du modèle.
+    columns:
+      - name: message_id
+        tests:
+          - unique
+          - not_null
+      - name: contenu_id
+        description: Identifiant Airtable du contenu (nom=rec… dans l'adresse de la vidéo et de la session).
+        tests:
+          - not_null
+      - name: is_video_lancee_7j
+        description: >
+          La famille a lancé la vidéo de ce contenu entre le jour d'envoi et 7
+          jours après. Demande un geste du parent : à préférer à
+          is_appli_ouverte_7j.
+      - name: is_appli_ouverte_7j
+        description: >
+          La famille a une session de l'appli sur ce contenu dans les 7 jours,
+          vidéo lancée ou non.
+      - name: is_recul_complet
+        description: >
+          Le message a plus de 7 jours : ses sessions sont toutes importées.
+          Filtrer dessus avant tout taux.

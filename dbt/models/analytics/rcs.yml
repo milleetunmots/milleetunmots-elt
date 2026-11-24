@@ -1,0 +1,168 @@
+version: 2
+
+# Les sept vues du dashboard « Le RCS dans le programme »
+# (metabase/dashboards/rcs.yml). Définitions et limites de la mesure :
+# fact.messages_envoyes ; mesure de l'intérêt des familles : fact.messages_videos.
+
+models:
+  - name: rcs_videos_contenus
+    description: >
+      Les mêmes contenus vidéo, un an plus tard : une ligne par contenu et par
+      saison, avec ses messages et ses vidéos lancées en 2025 (en SMS) et en
+      2026. Deux groupes, les contenus passés en RCS et ceux restés en SMS, qui
+      servent de témoin. Numérateurs bruts, taux en ratio de sommes. Ce n'est
+      pas un tirage au sort.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['saison', 'contenu_id']
+    columns:
+      - name: groupe
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Passés en RCS', 'Restés en SMS']
+      - name: nb_videos_attendues_2026
+        description: >
+          Vidéos que les messages de 2026 auraient fait lancer au taux de 2025
+          du même contenu. Rapporté à nb_messages_2026, donne le taux de 2025 à
+          mix de contenus égal.
+
+  - name: rcs_test_invitation
+    description: >
+      Le seul tirage au sort entre RCS et SMS : l'invitation à prendre
+      rendez-vous avant chaque appel. Une ligne par famille tirée et par
+      session terminée, démarrée après le tirage : le bras, le rendez-vous
+      pris, l'appel OK.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['family_id', 'cohorte', 'session']
+    columns:
+      - name: bras
+        description: Canal tiré au sort pour l'invitation de la famille.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['RCS', 'SMS']
+      - name: strate
+        description: >
+          Jour du tirage x accompagnante x cohorte x session. Le tirage donne la
+          famille en trop au RCS quand un paquet est impair : comparer les bras
+          à l'intérieur des strates qui contiennent les deux.
+
+  - name: messages_rcs_sms
+    description: >
+      Une ligne par message du programme déjà parti, SMS ou RCS, depuis janvier
+      2025 : messages Spot-Hit, hors cohortes exclues des analyses. Simple
+      périmètre de fact.messages_envoyes, avec les axes de temps du dashboard.
+    columns:
+      - name: message_id
+        tests:
+          - unique
+          - not_null
+      - name: canal_detail
+        description: RCS, RCS remis en SMS (repli) ou SMS.
+        tests:
+          - accepted_values:
+              values: ['RCS', 'RCS remis en SMS', 'SMS']
+      - name: issue
+        description: Voir fact.messages_envoyes. « Programmé » n'existe pas ici.
+        tests:
+          - accepted_values:
+              values: ['Ouvert', 'Reçu', 'Remis en SMS', 'Non reçu', 'Sans accusé']
+      - name: is_accuses_exploitables
+        description: >
+          RCS parti à partir du 13 juillet 2026, depuis quand livraison,
+          lecture, repli et échec remontent de façon stable. Tout taux sur ce
+          que devient un RCS filtre dessus.
+      - name: taille_envoi
+        description: >
+          Nombre de messages Spot-Hit partant à la même minute, en trois
+          tranches : 1 à 5 messages, 6 à 2 000, Plus de 2 000. L'accusé de
+          livraison se perd dans les gros envois : c'est ce qui fait les « Sans
+          accusé ».
+        tests:
+          - accepted_values:
+              values: ['1 à 5 messages', '6 à 2 000', 'Plus de 2 000']
+      - name: is_lien_ouvert
+        description: >
+          Le lien du message a été appelé au moins une fois après l'envoi. Ce
+          n'est pas un clic : l'aperçu que charge l'application de messagerie
+          compte aussi. À n'utiliser que comme preuve qu'un message est arrivé.
+      - name: is_semaine_en_cours
+        description: Semaine d'envoi non terminée, à écarter d'une courbe hebdomadaire.
+      - name: is_mois_en_cours
+        description: Mois d'envoi non terminé, à écarter d'une courbe mensuelle.
+
+  - name: messages_reponses_mois
+    description: >
+      Réponses écrites et demandes d'arrêt (STOP) des parents, mois par mois
+      depuis janvier 2025, face au nombre de messages partis. Numérateurs
+      bruts : tout taux se calcule en ratio de sommes.
+    columns:
+      - name: mois
+        tests:
+          - unique
+          - not_null
+      - name: nb_stop
+        description: >
+          SMS « STOP » reçus. Le STOP ne passe que par le SMS : les cartes RCS
+          n'ont pas de bouton de désinscription.
+      - name: nb_reponses_rcs
+        description: Réponses écrites dans un fil RCS, historisées depuis juillet 2026.
+
+  - name: rcs_familles_sessions
+    description: >
+      Une ligne par famille et par session d'appel terminée à statut renseigné,
+      avec ce que la famille a fait des RCS reçus dans les 28 jours précédents.
+      Un constat, pas un effet : une famille qui ouvre ses messages est une
+      famille plus disponible.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['family_id', 'cohorte', 'session']
+    columns:
+      - name: lecture_rcs
+        description: >
+          Aucun RCS ouvert, Moins de la moitié ouverts, La moitié ou plus
+          ouverts. Vide si la lecture n'est pas mesurable : session démarrée
+          avant le 10 août 2026, ou moins de 3 RCS reçus sur les 28 jours.
+        tests:
+          - accepted_values:
+              values: ['Aucun RCS ouvert', 'Moins de la moitié ouverts', 'La moitié ou plus ouverts']
+
+  - name: rcs_parents
+    description: >
+      Une ligne par parent ayant reçu au moins 10 RCS depuis le 13 juillet
+      2026 : ce que son téléphone fait d'un RCS, déduit des accusés revenus sur
+      l'ensemble de ses messages. Donne la vraie part de téléphones sans RCS,
+      que le « Remis en SMS » message par message sous-estime.
+    columns:
+      - name: parent_id
+        tests:
+          - unique
+          - not_null
+      - name: telephone
+        description: >
+          RCS, lecture visible : au moins un RCS ouvert. RCS, lecture non
+          visible : jamais ouvert, au moins un reçu en RCS (accusé de lecture
+          coupé, ou parent qui n'ouvre rien). Pas de RCS, reçoit en SMS : jamais
+          reçu en RCS, repli SMS vu. Indéterminé : que des sans accusé et des
+          échecs.
+        tests:
+          - accepted_values:
+              values: ['RCS, lecture visible', 'RCS, lecture non visible', 'Pas de RCS, reçoit en SMS', 'Indéterminé']
+
+  - name: rcs_cohortes
+    description: >
+      Une ligne par cohorte démarrée depuis juin 2025 : part de RCS dans les
+      messages reçus, appels OK, familles en double KO. Numérateurs bruts. Ce
+      n'est pas une mesure d'effet : le RCS est arrivé pour toutes les cohortes
+      en même temps.
+    columns:
+      - name: cohorte
+        tests:
+          - unique
+          - not_null
+      - name: nb_familles_double_ko
+        description: >
+          Familles en KO aux sessions 0 et 1, parmi celles dont les deux statuts
+          sont renseignés (nb_familles_sessions_0_et_1).

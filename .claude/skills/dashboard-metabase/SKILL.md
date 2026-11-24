@@ -173,3 +173,4 @@ correspondre à personne.
 | `suivi_projet.yml` | `Claude/Suivi de projet` | [120](https://metabase.1001mots.org/dashboard/120) |
 | `suivi_projet_v2.yml` | `Claude/Suivi de projet v2` | [124](https://metabase.1001mots.org/dashboard/124) |
 | `sources_a_relancer.yml` | `Claude/Sources a relancer` | [122](https://metabase.1001mots.org/dashboard/122) |
+| `rcs.yml` | `Claude/RCS` | [125](https://metabase.1001mots.org/dashboard/125) |

@@ -1,0 +1,763 @@
+# Le RCS dans le programme : ou il en est, ce que deviennent les messages, et
+# ce qu'on peut -- et ne peut pas -- dire de ce qu'il change pour les familles.
+#
+# OU VIVENT LES REGLES. Pas ici. Les cartes lisent sept vues analytics.* :
+# messages_rcs_sms (un message par ligne), rcs_parents (un parent par ligne),
+# rcs_videos_contenus, rcs_test_invitation, messages_reponses_mois,
+# rcs_familles_sessions et rcs_cohortes. Definitions et limites de la mesure
+# sont en tete de fact.messages_envoyes (reception) et de fact.messages_videos
+# (interet des familles).
+#
+# CE QUE LE DASHBOARD DIT, au 10 novembre 2026 : le RCS porte pres d'un message
+# sur deux ; un parent sur six a un telephone qui ne le recoit pas et le lit en
+# SMS ; pres d'un RCS sur deux n'a aucun accuse, parce que l'accuse de livraison
+# se perd dans les gros envois, pas parce que le message n'arrive pas. Cote
+# engagement : a contenu egal, un message passe en RCS fait lancer plus de
+# videos qu'un an plus tot en SMS (pas un tirage au sort) ; l'invitation au
+# rendez-vous, elle tiree au sort, ne fait ni mieux ni moins bien en RCS ; et
+# ni les reponses, ni les STOP, ni les appels n'ont bouge.
+#
+# AUCUNE CARTE DE CLIC, ET C'EST VOULU. La premiere version en portait trois
+# (liens ouverts par mois et par canal, memes liens avant / apres, liens
+# ouverts selon le devenir). Elles ont ete retirees le 2026-11-10 : le compteur
+# de visites de l'application enregistre chaque appel du lien, dont l'apercu
+# que la messagerie charge a l'arrivee d'un SMS ou a l'affichage d'un RCS
+# simple. Il ne mesure pas un clic, il ne se compare ni entre canaux ni entre
+# periodes, et aucun seuil de delai ne le corrige (details en tete de
+# fact.messages_envoyes). Ne pas les remettre. L'interet des familles se
+# mesure sur les videos reellement lancees dans l'appli video
+# (fact.messages_videos), qui demandent un geste du parent.
+#
+# COMPARER SMS ET RCS DEMANDE LE MEME CONTENU. Ce qui part en RCS et ce qui
+# reste en SMS ne sont pas les memes messages, et en 2026 les contenus restes
+# en SMS sont les plus regardes : mois par mois, le RCS parait faire MOINS bien
+# (3 a 4 % de videos lancees contre 4 a 7 %). Ne pas afficher cette comparaison
+# brute. La carte « Mêmes contenus, un an plus tard » compare chaque contenu a
+# lui-meme, avec les contenus restes en SMS pour temoin.
+#
+# IL N'Y A PAS DE GROUPE TEMOIN, SAUF UN. Le canal depend du message (image ->
+# carte RCS, texte court -> RCS simple, le reste en SMS), pas de la famille :
+# toutes les cohortes recoivent les deux, et les cartes de l'onglet Programme
+# montrent un avant / apres ou un constat entre familles, jamais un effet.
+# L'exception : l'invitation a prendre rendez-vous, tiree au sort entre RCS et
+# SMS par famille depuis juillet 2026 (etiquettes ab_testing_calendly_invite_*).
+# C'est la seule mesure d'effet au sens strict : carte « Rendez-vous : tirage
+# au sort », controle d'equilibre et intervalles dans
+# analytics.rcs_test_invitation.
+#
+# A NE PAS AJOUTER NON PLUS :
+# - le taux de « Reçu » du SMS a cote de celui du RCS : l'accuse de remise du
+#   SMS a longtemps manque (six SMS sur dix « Sans accusé » debut 2026) ;
+# - un taux d'ouverture « parmi les RCS dont on a l'accuse » : les accuses de
+#   livraison se perdent, pas ceux de lecture, le ratio n'a pas de sens. La
+#   bonne lecture est par telephone (carte « Téléphones des parents »).
+#
+# « SANS ACCUSE » N'EST PAS « PROGRAMME ». L'application affiche « Programmé »
+# pour ces messages (statut 3, pose a la programmation et jamais mis a jour),
+# d'ou la lecture « pas encore envoyes ». Verifie le 2026-11-10 : leur heure
+# d'envoi est passee, de plus de 60 jours pour 16 400 d'entre eux, et les
+# familles lancent leurs videos presque aussi souvent qu'apres un « Reçu ».
+# Les messages reellement a venir sont « Programmé » dans fact.messages_envoyes
+# et n'entrent pas dans analytics.messages_rcs_sms : aucune carte ne les compte.
+#
+# PAS DE FILTRE POUR L'INSTANT. Un filtre Cohorte demande que
+# ANALYTICS.MESSAGES_RCS_SMS soit dans le catalogue Metabase, qui se
+# synchronise chaque jour a 08:00 UTC. A ajouter ensuite, sur COHORTE.
+#
+# LES VUES RECALCULENT TOUT A CHAQUE OUVERTURE (3 a 8 secondes par carte) :
+# fact.messages_envoyes est une vue tant qu'elle n'est pas poussee, pour ne pas
+# perimer hors du run nocturne. A passer en table ensuite.
+
+name: Le RCS dans le programme
+description: >
+  Ou en est le RCS, ce que deviennent les messages, et ce qui a change -- ou
+  pas -- pour les familles depuis son arrivee en mars 2026. Les definitions
+  sont dans le « i » de chaque carte.
+  Spec : metabase/dashboards/rcs.yml
+
+collection: Claude/RCS
+database: snowflake_dw
+
+tabs:
+  - Déploiement
+  - Réception
+  - Engagement
+  - Programme
+
+cards:
+
+  # ------------------------------------------------------------ Déploiement
+
+  - name: RCS · Part des messages (30 jours)
+    tab: Déploiement
+    display: scalar
+    row: 0
+    col: 0
+    size_x: 8
+    size_y: 3
+    description: >
+      Sur cent messages du programme partis ces 30 derniers jours, combien sont
+      partis en RCS. Le canal depend du message, pas de la famille : un message
+      avec image part en carte RCS, un message court sans image en RCS simple,
+      les autres en SMS. Hors SMS envoyes par les accompagnantes.
+    visualization:
+      scalar.field: Part de RCS
+      card.title: Messages partis en RCS · 30 jours
+      column_settings:
+        '["name","Part de RCS"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(is_rcs) / nullif(count(*), 0)) as "Part de RCS",
+             count(*)                                              as "Messages partis"
+      from analytics.messages_rcs_sms
+      where jours_depuis_envoi between 1 and 30
+
+  - name: RCS · Parents destinataires (30 jours)
+    tab: Déploiement
+    display: scalar
+    row: 0
+    col: 8
+    size_x: 8
+    size_y: 3
+    description: >
+      Parents a qui au moins un RCS a ete envoye ces 30 derniers jours. La
+      seconde colonne donne tous les parents a qui un message est parti, SMS ou
+      RCS. Envoye ne veut pas dire recu en RCS : un parent sur six a un
+      telephone qui ne le recoit pas (onglet Réception).
+    visualization:
+      scalar.field: Parents
+      card.title: Parents concernés · 30 jours
+    sql: |
+      select count(distinct iff(is_rcs, parent_id, null)) as "Parents",
+             count(distinct parent_id)                    as "Parents, tous messages"
+      from analytics.messages_rcs_sms
+      where jours_depuis_envoi between 1 and 30
+
+  - name: RCS · Envoyes depuis mars 2026
+    tab: Déploiement
+    display: scalar
+    row: 0
+    col: 16
+    size_x: 8
+    size_y: 3
+    description: >
+      Tous les RCS partis depuis le premier, le 17 mars 2026, y compris ceux
+      que Spot-Hit a finalement remis en SMS.
+    visualization:
+      scalar.field: RCS
+      card.title: RCS envoyés depuis mars 2026
+    sql: |
+      select count(*) as "RCS"
+      from analytics.messages_rcs_sms
+      where is_rcs
+
+  - name: RCS · Messages par mois et canal
+    tab: Déploiement
+    display: bar
+    row: 3
+    col: 0
+    size_x: 24
+    size_y: 8
+    description: >
+      Messages du programme partis chaque mois, selon le canal. Premier RCS le
+      17 mars 2026 ; en aout 2026 les messages courts basculent a leur tour.
+      « RCS remis en SMS » ne compte que les replis dont l'accuse est revenu,
+      depuis juillet 2026 : c'est un plancher, la vraie part est proche d'un
+      RCS sur six (onglet Réception). Le mois en cours n'est pas trace.
+    visualization:
+      card.title: Messages par mois
+      graph.dimensions: [Mois, Canal]
+      graph.metrics: [Messages]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: messages
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+        RCS remis en SMS:
+          color: "#A7C7F2"
+    sql: |
+      select mois_envoi   as "Mois",
+             canal_detail as "Canal",
+             count(*)     as "Messages"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-01-01'
+        and not is_mois_en_cours
+      group by 1, 2
+      order by 1, case canal_detail when 'SMS' then 1 when 'RCS' then 2 else 3 end
+
+  # -------------------------------------------------------------- Réception
+
+  - name: RCS · Ouverts (4 semaines)
+    tab: Réception
+    display: scalar
+    row: 0
+    col: 0
+    size_x: 6
+    size_y: 3
+    description: >
+      Sur cent RCS partis pendant les quatre dernieres semaines completes,
+      combien ont un accuse de lecture. C'est un plancher : un quart des
+      parents ont un telephone RCS qui ne renvoie pas cet accuse, un sur six un
+      telephone sans RCS. Chez les parents dont la lecture est visible, deux
+      RCS sur trois sont ouverts (seconde colonne). Les quatre tuiles font 100.
+    visualization:
+      scalar.field: Ouverts
+      card.title: Ouverts · 4 semaines
+      column_settings:
+        '["name","Ouverts"]':
+          suffix: " %"
+        '["name","chez les parents a lecture visible"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Ouvert') / nullif(count(*), 0)) as "Ouverts",
+             round(100.0 * count_if(issue = 'Ouvert' and rcs_parents.telephone = 'RCS, lecture visible')
+                   / nullif(count_if(rcs_parents.telephone = 'RCS, lecture visible'), 0))
+                                                                             as "chez les parents a lecture visible",
+             count(*)                                                        as "RCS partis"
+      from analytics.messages_rcs_sms
+      left join analytics.rcs_parents
+          on rcs_parents.parent_id = messages_rcs_sms.parent_id
+      where is_accuses_exploitables
+        and semaines_depuis_envoi between 1 and 4
+
+  - name: RCS · Recus sans ouverture (4 semaines)
+    tab: Réception
+    display: scalar
+    row: 0
+    col: 6
+    size_x: 6
+    size_y: 3
+    description: >
+      RCS dont l'accuse de livraison est revenu, sans accuse de lecture : recus
+      en RCS, ou remis en SMS (seconde colonne). Plancher : dans les gros
+      envois l'accuse de livraison se perd le plus souvent, et le message est
+      alors compte « Sans accusé ». Quatre dernieres semaines completes.
+    visualization:
+      scalar.field: Recus sans ouverture
+      card.title: Reçus sans ouverture · 4 semaines
+      column_settings:
+        '["name","Recus sans ouverture"]':
+          suffix: " %"
+        '["name","dont remis en SMS"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue in ('Reçu', 'Remis en SMS')) / nullif(count(*), 0)) as "Recus sans ouverture",
+             round(100.0 * count_if(issue = 'Remis en SMS') / nullif(count(*), 0))            as "dont remis en SMS"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and semaines_depuis_envoi between 1 and 4
+
+  - name: RCS · Non recus (4 semaines)
+    tab: Réception
+    display: scalar
+    row: 0
+    col: 12
+    size_x: 6
+    size_y: 3
+    description: >
+      RCS que Spot-Hit declare en echec. C'est un plafond : six de ces echecs
+      sur dix concernent un telephone sans RCS, ou le RCS echoue et le SMS de
+      repli part ensuite -- quand l'accuse de ce SMS se perd, il ne reste que
+      l'echec. Chez les parents au telephone RCS, la part est de 2 %. Quatre
+      dernieres semaines completes.
+    visualization:
+      scalar.field: Non recus
+      card.title: Non reçus · 4 semaines
+      column_settings:
+        '["name","Non recus"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Non reçu') / nullif(count(*), 0)) as "Non recus",
+             count_if(issue = 'Non reçu')                                      as "RCS non recus"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and semaines_depuis_envoi between 1 and 4
+
+  - name: RCS · Sans accuse (4 semaines)
+    tab: Réception
+    display: scalar
+    row: 0
+    col: 18
+    size_x: 6
+    size_y: 3
+    description: >
+      RCS deja partis pour lesquels aucun accuse n'est revenu. L'application
+      les affiche encore « Programmé » : c'est le statut pose a la
+      programmation, jamais mis a jour. Ils sont pourtant partis -- leur heure
+      d'envoi est passee, et les familles lancent leurs videos presque aussi
+      souvent qu'apres un message « Reçu » (3,5 % contre 4,1 %). C'est l'accuse
+      de livraison qui se perd quand des milliers de messages partent a la
+      meme minute (graphique « Devenir selon la taille de l'envoi »). Les
+      trois quarts vont a un telephone RCS, le dernier quart a un telephone
+      sans RCS, ou ils arrivent en SMS. Les messages reellement a venir ne
+      sont pas comptes dans ce dashboard. Quatre dernieres semaines completes.
+    visualization:
+      scalar.field: Sans accuse
+      card.title: Sans accusé · 4 semaines
+      column_settings:
+        '["name","Sans accuse"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Sans accusé') / nullif(count(*), 0)) as "Sans accuse",
+             count_if(issue = 'Sans accusé')                                      as "RCS sans accuse"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and semaines_depuis_envoi between 1 and 4
+
+  - name: RCS · Devenir par semaine
+    tab: Réception
+    display: bar
+    row: 3
+    col: 0
+    size_x: 24
+    size_y: 8
+    description: >
+      Ce que deviennent les RCS partis chaque semaine, en part du total.
+      Ouvert : accuse de lecture revenu. Reçu : accuse de livraison en RCS,
+      pas de lecture connue. Remis en SMS : arrive par SMS de repli. Sans
+      accusé : aucun accuse, le plus souvent perdu dans un gros envoi. Non
+      reçu : echec declare. Depuis le 13 juillet 2026 -- avant, Spot-Hit ne
+      renvoyait aucun accuse pour le RCS. La semaine en cours n'est pas tracee.
+    visualization:
+      card.title: Ce que deviennent les RCS
+      graph.dimensions: [Semaine, Devenir]
+      graph.metrics: [RCS]
+      stackable.stack_type: normalized
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: part des RCS de la semaine
+      series_settings:
+        Ouvert:
+          color: "#88BF4D"
+        Reçu:
+          color: "#509EE3"
+        Remis en SMS:
+          color: "#A7C7F2"
+        Sans accusé:
+          color: "#C9CED6"
+        Non reçu:
+          color: "#EF8C8C"
+    sql: |
+      select semaine_envoi as "Semaine",
+             issue         as "Devenir",
+             count(*)      as "RCS"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and not is_semaine_en_cours
+      group by 1, 2
+      order by 1, case issue when 'Ouvert' then 1 when 'Reçu' then 2
+                             when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
+
+  - name: RCS · Devenir selon la taille de l'envoi
+    tab: Réception
+    display: bar
+    row: 11
+    col: 0
+    size_x: 12
+    size_y: 8
+    description: >
+      Ce que deviennent les RCS selon le nombre de messages, SMS et RCS, partis
+      a la meme minute. Envoye seul, un RCS a presque toujours un accuse. Dans
+      les salves de plus de 2 000 messages -- celles de 12 h 30 et 14 h, qui
+      portent neuf RCS sur dix -- pres d'un sur deux n'en a aucun, et la part
+      de « Reçu » fond d'autant : c'est l'accuse de livraison qui se perd.
+      « Ouvert » recule bien moins, l'accuse de lecture revenant plus tard,
+      hors de la salve ; les envois isoles sont aussi des messages plus
+      personnels, davantage lus. Depuis le 13 juillet 2026.
+    visualization:
+      card.title: Devenir selon la taille de l'envoi
+      graph.dimensions: [Messages partis a la meme minute, Devenir]
+      graph.metrics: [RCS]
+      stackable.stack_type: normalized
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: messages partis à la même minute
+      graph.y_axis.title_text: part des RCS
+      series_settings:
+        Ouvert:
+          color: "#88BF4D"
+        Reçu:
+          color: "#509EE3"
+        Remis en SMS:
+          color: "#A7C7F2"
+        Sans accusé:
+          color: "#C9CED6"
+        Non reçu:
+          color: "#EF8C8C"
+    sql: |
+      select taille_envoi as "Messages partis a la meme minute",
+             issue        as "Devenir",
+             count(*)     as "RCS"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+      group by taille_envoi, taille_envoi_rang, issue
+      order by taille_envoi_rang,
+               case issue when 'Ouvert' then 1 when 'Reçu' then 2
+                          when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
+
+  - name: RCS · Telephones des parents
+    tab: Réception
+    display: pie
+    row: 11
+    col: 12
+    size_x: 12
+    size_y: 8
+    description: >
+      Ce que le telephone de chaque parent fait d'un RCS, deduit de l'ensemble
+      de ses accuses -- un seul suffit, ce qui contourne les accuses perdus.
+      Lecture visible : au moins un RCS ouvert. Lecture non visible : le RCS
+      arrive mais aucun accuse de lecture ne revient, parce qu'il est coupe ou
+      que le parent n'ouvre rien. Pas de RCS : le telephone ne recoit jamais le
+      RCS, les messages lui arrivent en SMS -- c'est la vraie part de repli,
+      que le « Remis en SMS » message par message sous-estime. Parents ayant
+      recu au moins 10 RCS depuis le 13 juillet 2026.
+    visualization:
+      card.title: Téléphones des parents
+      pie.dimension: Telephone
+      pie.metric: Parents
+      pie.show_legend: true
+      pie.show_total: true
+      pie.percent_visibility: legend
+      pie.decimal_places: 0
+      pie.colors:
+        RCS, lecture visible: "#88BF4D"
+        RCS, lecture non visible: "#509EE3"
+        Pas de RCS, reçoit en SMS: "#F9D45C"
+        Indéterminé: "#C9CED6"
+    sql: |
+      select telephone as "Telephone",
+             count(*)  as "Parents"
+      from analytics.rcs_parents
+      group by telephone, telephone_rang
+      order by telephone_rang
+
+  - name: RCS · Non recus par canal
+    tab: Réception
+    display: line
+    row: 19
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Sur cent messages partis dans le mois, combien sont declares en echec,
+      en RCS et en SMS. Pour le RCS c'est un plafond : une partie de ces echecs
+      a ete suivie d'un SMS de repli dont l'accuse s'est perdu. Juillet 2026 ne
+      compte les RCS qu'a partir du 13. Le mois en cours n'est pas trace.
+    visualization:
+      card.title: Messages non reçus
+      graph.dimensions: [Mois]
+      graph.metrics: [RCS, SMS]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages du canal"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 10
+      graph.show_values: true
+      series_settings:
+        RCS:
+          color: "#509EE3"
+        SMS:
+          color: "#949AAB"
+    sql: |
+      select mois_envoi as "Mois",
+             round(100.0 * count_if(is_rcs and issue = 'Non reçu')
+                   / nullif(count_if(is_rcs), 0), 1)     as "RCS",
+             round(100.0 * count_if(not is_rcs and issue = 'Non reçu')
+                   / nullif(count_if(not is_rcs), 0), 1) as "SMS"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-07-01'
+        and not is_mois_en_cours
+        and (not is_rcs or is_accuses_exploitables)
+      group by 1
+      order by 1
+
+  - name: RCS · Motifs de non-reception
+    tab: Réception
+    display: row
+    row: 19
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Motif rendu par Spot-Hit pour les RCS non recus des 90 derniers jours.
+      Téléphone injoignable : eteint ou hors reseau pendant toute la duree de
+      remise. Délai de remise dépassé : le message a expire avant d'etre remis.
+      Incident chez l'opérateur et Refusé par l'opérateur : le probleme n'est
+      pas chez la famille.
+    visualization:
+      card.title: Pourquoi un RCS n'arrive pas
+      graph.dimensions: [Motif]
+      graph.metrics: [RCS non recus]
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: RCS non reçus, 90 derniers jours
+      graph.show_values: true
+    sql: |
+      select motif_echec as "Motif",
+             count(*)    as "RCS non recus"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and issue = 'Non reçu'
+        and motif_echec is not null
+        and jours_depuis_envoi between 1 and 90
+      group by 1
+      order by 2 desc
+
+  # ------------------------------------------------------------- Engagement
+
+  - name: RCS · Videos lancees, memes contenus
+    tab: Engagement
+    display: bar
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 9
+    description: >
+      Sur cent messages contenant un lien vers une video, combien sont suivis,
+      dans les 7 jours, d'une video lancee par la famille dans l'appli. Chaque
+      contenu est compare a lui-meme, a la meme saison, un an plus tot, quand
+      tout partait en SMS. A gauche, les contenus passes en RCS depuis ; a
+      droite, ceux restes en SMS, qui servent de temoin : ils disent ce qui a
+      change en un an sans le RCS. Rapporte au temoin, le passage au RCS
+      multiplie les videos lancees par 2,0 d'avril a juillet (entre 1,6 et 2,6)
+      et par 1,5 d'aout a octobre (entre 1,2 et 1,8). Ce n'est pas un tirage au
+      sort : en passant en RCS ces contenus ont aussi gagne une image, parfois
+      un texte retouche, et les familles ne sont pas les memes. Ne pas comparer
+      les deux groupes entre eux : ce ne sont pas les memes contenus. Contenus
+      envoyes au moins 50 fois chaque annee.
+    visualization:
+      card.title: Mêmes contenus, un an plus tard
+      graph.dimensions: [Contenus]
+      graph.metrics: ["Un an plus tot, en SMS", En 2026]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages suivis d'une vidéo lancée"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Un an plus tot, en SMS":
+          color: "#C9CED6"
+          title: Un an plus tôt, en SMS
+        En 2026:
+          color: "#509EE3"
+          title: En 2026
+    sql: |
+      select groupe || ' · ' || saison                                             as "Contenus",
+             round(100.0 * sum(nb_videos_attendues_2026) / sum(nb_messages_2026), 1) as "Un an plus tot, en SMS",
+             round(100.0 * sum(nb_videos_2026) / sum(nb_messages_2026), 1)          as "En 2026",
+             count(*)                                                              as "Contenus compares",
+             sum(nb_messages_2026)                                                 as "Messages en 2026"
+      from analytics.rcs_videos_contenus
+      group by groupe, saison, groupe_rang, saison_rang
+      order by groupe_rang, saison_rang
+
+  - name: RCS · Invitation au rendez-vous, tirage au sort
+    tab: Engagement
+    display: bar
+    row: 9
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      La seule comparaison tiree au sort. Depuis juillet 2026, l'invitation a
+      prendre rendez-vous avant un appel part en carte RCS pour une moitie des
+      familles et en SMS pour l'autre, au hasard, avec le meme texte. Part des
+      sessions ou la famille a pris rendez-vous, et part d'appels OK. Les ecarts
+      ne se distinguent pas de zero : -0,6 point pour le rendez-vous (entre -3,8
+      et +2,7), +1,6 pour les appels OK (entre -1,5 et +4,6), au 10 novembre
+      2026. Pour cette invitation, la carte RCS ne fait ni mieux ni moins bien
+      que le SMS. Sessions terminees, demarrees apres le tirage, statut
+      renseigne.
+    visualization:
+      card.title: Rendez-vous · tirage au sort
+      graph.dimensions: [Mesure]
+      graph.metrics: [Invitation en RCS, Invitation en SMS]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des sessions"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        Invitation en RCS:
+          color: "#509EE3"
+        Invitation en SMS:
+          color: "#C9CED6"
+    sql: |
+      -- une seule lecture de la vue, puis deux lignes : la vue est lente
+      with bras as (
+          select count_if(bras = 'RCS')                  as n_rcs,
+                 count_if(bras = 'SMS')                  as n_sms,
+                 count_if(bras = 'RCS' and is_rdv_pris)  as rdv_rcs,
+                 count_if(bras = 'SMS' and is_rdv_pris)  as rdv_sms,
+                 count_if(bras = 'RCS' and is_appel_ok)  as ok_rcs,
+                 count_if(bras = 'SMS' and is_appel_ok)  as ok_sms
+          from analytics.rcs_test_invitation
+      ),
+      mesures as (
+          select column1 as mesure, column2 as rang
+          from values ('Rendez-vous pris', 1), ('Appels OK', 2)
+      )
+      select mesures.mesure                                                        as "Mesure",
+             round(100.0 * iff(rang = 1, rdv_rcs, ok_rcs) / nullif(n_rcs, 0))      as "Invitation en RCS",
+             round(100.0 * iff(rang = 1, rdv_sms, ok_sms) / nullif(n_sms, 0))      as "Invitation en SMS",
+             n_rcs                                                                 as "Sessions RCS",
+             n_sms                                                                 as "Sessions SMS"
+      from bras
+      cross join mesures
+      order by rang
+
+  - name: RCS · Reponses des parents
+    tab: Engagement
+    display: line
+    row: 9
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Messages ecrits par les parents en reponse a ceux du programme, pour
+      1 000 messages partis dans le mois, hors STOP. Depuis juillet 2026 une
+      partie arrive dans le fil RCS. Le mois en cours n'est pas trace.
+    visualization:
+      card.title: Réponses des parents
+      graph.dimensions: [Mois]
+      graph.metrics: [Reponses pour 1 000 messages]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: réponses pour 1 000 messages
+      graph.y_axis.min: 0
+      series_settings:
+        Reponses pour 1 000 messages:
+          color: "#509EE3"
+          title: Réponses pour 1 000 messages
+    sql: |
+      select mois as "Mois",
+             round(1000.0 * nb_reponses_hors_stop / nullif(nb_messages_envoyes, 0), 1) as "Reponses pour 1 000 messages",
+             nb_reponses_hors_stop as "Reponses",
+             nb_reponses_rcs       as "dont dans un fil RCS"
+      from analytics.messages_reponses_mois
+      where not is_mois_en_cours
+      order by 1
+
+  # -------------------------------------------------------------- Programme
+
+  - name: RCS · Cohortes, RCS et appels
+    tab: Programme
+    display: combo
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 8
+    description: >
+      Pour les cohortes demarrees chaque mois : la part de RCS dans les
+      messages que leurs familles ont recus (barres), leur part d'appels OK et
+      leur part de familles en double KO, c'est-a-dire en KO aux sessions 0 et
+      1, ce qui declenche le desengagement (courbes). Ce n'est pas une mesure
+      d'effet : le RCS est arrive pour toutes les cohortes en meme temps, et
+      d'une cohorte a l'autre la saison, les accompagnantes et la prise de
+      rendez-vous changent aussi. La carte montre si quelque chose a bouge, pas
+      pourquoi. Appels : sessions terminees a statut renseigne, une ligne par
+      famille et par session.
+    visualization:
+      card.title: Cohorte après cohorte
+      graph.dimensions: [Cohortes demarrees en]
+      graph.metrics: [Part de RCS, Appels OK, Familles en double KO]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: mois de démarrage des cohortes
+      graph.y_axis.title_text: "%"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      series_settings:
+        Part de RCS:
+          display: bar
+          color: "#A7C7F2"
+          title: Part de RCS dans les messages
+        Appels OK:
+          display: line
+          color: "#88BF4D"
+          title: Appels OK
+        Familles en double KO:
+          display: line
+          color: "#EF8C8C"
+          title: Familles en double KO
+    sql: |
+      select mois_debut_cohorte as "Cohortes demarrees en",
+             round(100.0 * sum(nb_rcs) / nullif(sum(nb_messages), 0))        as "Part de RCS",
+             round(100.0 * sum(nb_appels_ok) / nullif(sum(nb_sessions), 0))  as "Appels OK",
+             round(100.0 * sum(nb_familles_double_ko)
+                   / nullif(sum(nb_familles_sessions_0_et_1), 0))            as "Familles en double KO"
+      from analytics.rcs_cohortes
+      group by 1
+      order by 1
+
+  - name: RCS · Appels OK selon la lecture
+    tab: Programme
+    display: bar
+    row: 8
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Part d'appels OK selon ce que la famille a fait des RCS recus dans les 28
+      jours avant la session. Seuls comptent les parents dont le telephone rend
+      la lecture visible -- chez les autres, « aucun RCS ouvert » ne voudrait
+      rien dire. C'est un constat, pas un effet : une famille qui ouvre ses
+      messages est une famille plus disponible, qui decroche plus, RCS ou pas.
+      Le groupe « Aucun RCS ouvert » est petit (une centaine d'appels, colonne
+      Appels). Sessions demarrees depuis le 10 aout 2026, au moins 3 RCS sur la
+      periode ; une ligne par famille et par session, statut renseigne.
+    visualization:
+      card.title: Appels OK selon la lecture des RCS
+      graph.dimensions: [Lecture des RCS]
+      graph.metrics: [Appels OK]
+      graph.x_axis.title_text: RCS reçus dans les 28 jours avant la session
+      graph.y_axis.title_text: "% d'appels OK"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      column_settings:
+        '["name","Appels OK"]':
+          suffix: " %"
+    sql: |
+      select lecture_rcs                                         as "Lecture des RCS",
+             round(100.0 * count_if(is_appel_ok) / count(*))     as "Appels OK",
+             count(*)                                            as "Appels",
+             count(distinct family_id)                           as "Familles"
+      from analytics.rcs_familles_sessions
+      where is_lecture_mesurable
+      group by 1
+      order by case lecture_rcs when 'Aucun RCS ouvert' then 1
+                                when 'Moins de la moitié ouverts' then 2 else 3 end
+
+  - name: RCS · Demandes d'arret
+    tab: Programme
+    display: line
+    row: 8
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      SMS « STOP » recus pour 10 000 messages partis dans le mois. Le STOP ne
+      passe que par le SMS : les cartes RCS n'ont pas de bouton de
+      desinscription, et aucun parent n'a ecrit STOP dans un fil RCS a ce jour.
+      Le mois en cours n'est pas trace.
+    visualization:
+      card.title: Demandes d'arrêt (STOP)
+      graph.dimensions: [Mois]
+      graph.metrics: [STOP pour 10 000 messages]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: STOP pour 10 000 messages
+      graph.y_axis.min: 0
+      series_settings:
+        STOP pour 10 000 messages:
+          color: "#EF8C8C"
+    sql: |
+      select mois as "Mois",
+             round(10000.0 * nb_stop / nullif(nb_messages_envoyes, 0), 1) as "STOP pour 10 000 messages",
+             nb_stop as "STOP"
+      from analytics.messages_reponses_mois
+      where not is_mois_en_cours
+      order by 1

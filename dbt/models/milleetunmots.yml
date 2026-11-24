@@ -24,6 +24,20 @@ sources:
       - name: workshops
       - name: scheduled_calls
       - name: tasks
+      # Liens suivis des messages : chaque lien envoye a un parent
+      # (redirection_urls) pointe un contenu (redirection_targets -> media) et
+      # chaque ouverture du lien laisse une ligne (redirection_url_visits).
+      # media porte aussi les gabarits de cartes RCS (colonnes rcs_*).
+      # Consommes par fact.messages_envoyes.
+      - name: redirection_urls
+      - name: redirection_url_visits
+      - name: redirection_targets
+      - name: media
+      # Sessions de l'appli video (Bubble), importees chaque nuit : une ligne
+      # par contenu ouvert par une famille, avec la part de la video regardee.
+      # Le lien porte l'identifiant du contenu et celui de la famille.
+      # Consomme par fact.messages_videos.
+      - name: bubble_sessions
 
   # Feuille Google « Engagements / projections » du bureau, synchronisee dans
   # MOTS_DL.PROJECTS par le pipeline Sheets (colonnes _sdc_*). Une ligne par

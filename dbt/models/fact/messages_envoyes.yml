@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: messages_envoyes
+    description: >
+      Une ligne par message envoyé par l'application à un parent, SMS ou RCS,
+      messages à venir compris : canal d'envoi, ce que le message est devenu,
+      ouverture de son lien, cohorte du parent au moment de l'envoi. Rien n'est
+      filtré (Aircall, cohortes exclues, messages programmés) : le périmètre
+      des dashboards est posé dans analytics.messages_rcs_sms. Les limites de
+      la mesure sont en tête du modèle.
+    columns:
+      - name: message_id
+        description: Identifiant de la ligne dans la table events de l'application.
+        tests:
+          - unique
+          - not_null
+      - name: parent_id
+        tests:
+          - not_null
+      - name: cohort_name
+        description: >
+          Cohorte du parent au moment de l'envoi : parmi ses enfants, celle
+          démarrée le plus récemment à la date du message, à défaut la première
+          à venir. Vide pour un parent sans enfant en cohorte.
+      - name: date_envoi
+        description: Jour d'envoi prévu, heure de Paris.
+      - name: is_envoi_programme
+        description: >
+          Vrai quand le message a été créé plus d'une heure avant son envoi :
+          les envois du programme, par opposition aux envois immédiats.
+      - name: fournisseur
+        description: spot_hit pour les messages du programme, aircall pour les SMS des accompagnantes.
+        tests:
+          - accepted_values:
+              values: ['spot_hit', 'aircall']
+      - name: canal
+        description: >
+          Canal par lequel le message est parti. RCS dès que Spot-Hit a rendu un
+          identifiant de campagne RCS, même si le message a fini en SMS de repli
+          (is_repli_sms).
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['RCS', 'SMS']
+      - name: is_repli_sms
+        description: >
+          Le RCS n'a pas pu être remis et Spot-Hit l'a envoyé en SMS. Connu
+          depuis le 30 juin 2026 seulement, et seulement quand un accusé est
+          revenu : c'est un plancher.
+      - name: statut_application
+        description: >
+          Le statut tel que l'application l'affiche (En attente, Livré, Envoyé,
+          En cours, Échec, Expiré, Lu). Pour toute lecture métier, préférer issue.
+      - name: issue
+        description: >
+          Ce que le message est devenu. Ouvert : lu, RCS seulement, plancher.
+          Reçu : livré par le canal d'envoi. Remis en SMS : RCS remis par SMS de
+          repli, plancher. Non reçu : échec ou expiré, plafond. Sans accusé :
+          aucun accusé n'est revenu -- près d'un RCS sur deux, parce que
+          l'accusé de livraison se perd dans les gros envois, et tous les RCS
+          d'avant juillet 2026. Ces messages sont partis, même si l'application
+          les affiche encore « Programmé » (statut 3 jamais mis à jour).
+          Programmé : l'heure d'envoi est postérieure au dernier chargement de
+          la table, le message n'était pas encore parti.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Ouvert', 'Reçu', 'Remis en SMS', 'Non reçu', 'Sans accusé', 'Programmé']
+      - name: motif_echec
+        description: >
+          Motif d'échec rendu par Spot-Hit pour un RCS, en clair (le code brut
+          est dans motif_echec_code). Renseigné depuis le 2 juillet 2026. Un
+          message peut porter un motif et avoir fini remis en SMS.
+      - name: is_message_court
+        description: >
+          Corps de 160 octets ou moins. Un RCS au corps plus long est forcément
+          une carte avec image ; en dessous, carte ou RCS simple, la ligne ne
+          le dit pas.
+      - name: lien_cible
+        description: Nom du contenu vers lequel pointe le lien (table media). Souvent un identifiant Airtable.
+      - name: is_lien_ouvert
+        description: >
+          Le lien du message a été appelé au moins une fois après l'envoi. CE
+          N'EST PAS UN CLIC : l'application compte toute visite du lien, dont
+          l'aperçu que l'application de messagerie charge à l'arrivée d'un SMS
+          ou à l'affichage d'un RCS simple. Ne pas en tirer de taux de clic, ni
+          comparer SMS et RCS ou deux périodes. Utile comme preuve qu'un message
+          est arrivé.
+      - name: nb_ouvertures_lien
+        description: Nombre de visites du lien attribuées au message. Mêmes réserves que is_lien_ouvert.
