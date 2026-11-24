@@ -112,7 +112,15 @@ Attention, les deux conditions sont distinctes : un schéma fraîchement granté
 est interrogeable en SQL natif mais **pas encore filtrable** tant que Metabase
 n'a pas resynchronisé son catalogue — un field filter a besoin de l'identifiant
 du champ. Si `resout_champ` échoue sur « table absente du modèle de données »,
-c'est ça. `POST /api/database/3/sync_schema`.
+c'est ça. La synchro passe seule chaque jour à 08:00 UTC ; pour ne pas attendre,
+demander à l'utilisateur de la lancer depuis l'interface (Admin → Bases de
+données → snowflake_dw → « Synchroniser le schéma ») : la clé d'API du script
+reçoit un 403 sur `POST /api/database/3/sync_schema`.
+
+**Metabase ne lit une VUE que dans `ANALYTICS`.** `METABASE_ROLE` a un grant
+futur sur les tables de toute la base, mais sur les vues du seul schéma
+`ANALYTICS` : une vue posée dans `FACT` ou `DIM` est invisible pour une carte,
+même si elle sert très bien de source à une vue `analytics.*`.
 
 ## Les règles non négociables
 

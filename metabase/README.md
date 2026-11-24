@@ -74,7 +74,11 @@ valeur qui périme. En contrepartie, trois contraintes :
 - la table doit être **synchronisée dans le modèle de données Metabase**, sans
   quoi le champ n'a pas d'identifiant et l'outil s'arrête. Lire un schéma en SQL
   natif ne suffit pas : `ANALYTICS` était interrogeable plusieurs heures avant
-  d'être filtrable. `POST /api/database/3/sync_schema` déclenche la synchro ;
+  d'être filtrable. La synchro passe seule chaque jour à 08:00 UTC ; pour ne
+  pas attendre, un administrateur la lance depuis l'interface (Admin → Bases
+  de données → snowflake_dw → « Synchroniser le schéma »). La clé d'API du
+  script n'en a pas le droit : `POST /api/database/3/sync_schema` lui renvoie
+  un 403 ;
 
 - la table filtrée doit être **non aliasée** dans le SQL de la carte, sinon la
   clause générée ne résout pas ;
@@ -82,6 +86,27 @@ valeur qui périme. En contrepartie, trois contraintes :
   clause sans `and` devant, et `1=1` quand aucune valeur n'est choisie : écrit
   nu après un `where`, il produit `where ... 1=1` et la carte tombe en erreur de
   syntaxe. C'est l'erreur qui a coûté un aller-retour la première fois.
+
+**Un paramètre numérique se déclare sans `dimension`.** C'est alors une
+variable que Metabase recopie dans le SQL à la place de `{{slug}}` (écrit nu,
+cette fois), obligatoire et avec une valeur par défaut :
+
+```yaml
+filters:
+  - slug: mois
+    display_name: Nombre de mois
+    type: number/=
+    default: 12
+```
+
+```sql
+where fin >= dateadd(month, -{{mois}}, current_date)
+```
+
+Les cartes qui le lisent le listent dans `filters:` comme un filtre ordinaire.
+Metabase n'affiche le champ que sur les onglets où une carte le lit. Un
+`generator(rowcount => ...)` Snowflake exige une constante : générer large et
+borner par `where seq <= {{mois}}`. Voir l'onglet 2 de `accompagnantes_v2.yml`.
 
 **Un filtre peut porter sur des cartes qui lisent des tables différentes.** Sa
 `dimension` vaut par défaut pour toutes les cartes ; une carte qui lit une

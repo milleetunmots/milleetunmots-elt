@@ -151,6 +151,11 @@ def resout_champ(mb, base_id, reference):
 # ------------------------------------------------------------------ fabrication
 
 
+def est_variable(filtre):
+    """Un filtre sans `dimension` est une variable numerique, pas un field filter."""
+    return "dimension" not in filtre
+
+
 def dimension_carte(spec, carte, slug):
     """La colonne qu'un filtre filtre DANS CETTE CARTE.
 
@@ -173,6 +178,21 @@ def tags_modele(spec, carte, champs):
     tags = {}
     for slug in carte.get("filters", []):
         filtre = next(f for f in spec["filters"] if f["slug"] == slug)
+        if est_variable(filtre):
+            # Un parametre numerique (« nombre de mois ») n'est pas un field
+            # filter : c'est une variable que Metabase recopie telle quelle
+            # dans le SQL, a l'endroit du {{slug}}. Obligatoire, avec une
+            # valeur par defaut, pour que la carte reponde aussi hors du
+            # dashboard.
+            tags[slug] = {
+                "id": hashlib.md5(slug.encode()).hexdigest(),
+                "name": slug,
+                "display-name": filtre["display_name"],
+                "type": "number",
+                "required": True,
+                "default": str(filtre["default"]),
+            }
+            continue
         tags[slug] = {
             "id": hashlib.md5(slug.encode()).hexdigest(),
             "name": slug,
@@ -226,7 +246,7 @@ def construit_plan(spec, mb, hors_ligne):
 
     collection_id = resout_collection(mb, spec["collection"])
     base_id = resout_base(mb, spec["database"])
-    references = {f["dimension"] for f in spec.get("filters", [])}
+    references = {f["dimension"] for f in spec.get("filters", []) if not est_variable(f)}
     references |= {ref for carte in spec["cards"] for ref in (carte.get("dimensions") or {}).values()}
     champs = {ref: resout_champ(mb, base_id, ref) for ref in sorted(references)}
     connues = cartes_existantes(mb, collection_id)
@@ -268,7 +288,10 @@ def affiche_plan(plan, spec):
     if plan["tabs"]:
         print("Onglets     %s" % ", ".join(plan["tabs"]))
     for filtre in spec.get("filters", []):
-        print("Filtre      %s -> %s" % (filtre["display_name"], filtre["dimension"]))
+        if est_variable(filtre):
+            print("Parametre   %s = %s par defaut" % (filtre["display_name"], filtre["default"]))
+        else:
+            print("Filtre      %s -> %s" % (filtre["display_name"], filtre["dimension"]))
     print()
     for carte in plan["cartes"]:
         if carte["action"] == "texte":
@@ -327,9 +350,15 @@ def applique(spec, mb, collection_id, base_id, champs, connues):
     index_onglet = {nom: deja.get(nom, -(i + 1)) for i, nom in enumerate(spec.get("tabs", []))}
     onglets = [{"id": index_onglet[nom], "name": nom} for nom in spec.get("tabs", [])]
 
-    parametres = [{"id": hashlib.md5(f["slug"].encode()).hexdigest()[:8], "slug": f["slug"],
-                   "name": f["display_name"], "type": f.get("type", "string/="),
-                   "sectionId": "string"} for f in spec.get("filters", [])]
+    parametres = []
+    for f in spec.get("filters", []):
+        param = {"id": hashlib.md5(f["slug"].encode()).hexdigest()[:8], "slug": f["slug"],
+                 "name": f["display_name"], "type": f.get("type", "string/="),
+                 "sectionId": "string"}
+        if est_variable(f):
+            param.update({"type": "number/=", "sectionId": "number", "default": [f["default"]]})
+        parametres.append(param)
+    variables = {f["slug"] for f in spec.get("filters", []) if est_variable(f)}
 
     dashcards, compteur = [], 0
     for carte in spec["cards"]:
@@ -353,7 +382,8 @@ def applique(spec, mb, collection_id, base_id, champs, connues):
         for slug in carte.get("filters", []):
             param = next(p for p in parametres if p["slug"] == slug)
             mappings.append({"parameter_id": param["id"], "card_id": ids[carte["name"]],
-                             "target": ["dimension", ["template-tag", slug]]})
+                             "target": ["variable" if slug in variables else "dimension",
+                                        ["template-tag", slug]]})
         dashcards.append({**commun, "card_id": ids[carte["name"]],
                           "parameter_mappings": mappings,
                           "visualization_settings": carte.get("card_settings", {}) or {}})
