@@ -26,7 +26,8 @@
 # jusqu'a la passe suivante -- c'est voulu.
 #
 # LES CRITERES SONT RAPPELES EN TETE DE CHAQUE ONGLET, une vignette par critere
-# alignees sur une ligne, sous une legende des notes -- un paragraphe puis deux
+# alignees sur une ligne, au phrase descriptif et neutre, sous une legende
+# des notes en couleur -- un paragraphe puis deux
 # listes a puces ont ete juges illisibles --, pas dans un onglet a part : la coordinatrice lit les colonnes C1 a C6 avec leur definition sous
 # les yeux (retour du 2026-12-01). Les tableaux reprennent les colonnes
 # d'information du 111 -- famille, statut, duree, decomptes, accord -- a
@@ -390,7 +391,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 1
-    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
+    text: "Notes de 0 à 2 :  🟥 0   ⬜ 1   🟩 2   ·   Score : part du maximum atteinte"
 
   - name: Critere 1.1
     tab: A ameliorer
@@ -402,7 +403,7 @@ cards:
     text: |
       **C1 · Ouverture**
 
-      Le cadre au premier appel, puis le retour sur la mission précédente
+      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
 
   - name: Critere 1.2
     tab: A ameliorer
@@ -412,9 +413,9 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C2 · Pratiques creusées**
+      **C2 · Pratiques**
 
-      Le parent décrit ce qu'il fait, l'accompagnante relance
+      Exploration de ce que le parent fait avec l'enfant, et relances
 
   - name: Critere 1.3
     tab: A ameliorer
@@ -426,7 +427,7 @@ cards:
     text: |
       **C3 · Reformulation**
 
-      Elle redit ce que le parent a expliqué
+      Reprise explicite des propos du parent
 
   - name: Critere 1.4
     tab: A ameliorer
@@ -438,7 +439,7 @@ cards:
     text: |
       **C4 · Valorisation**
 
-      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+      Mise en avant des pratiques du parent et de leur utilité
 
   - name: Critere 1.5
     tab: A ameliorer
@@ -450,7 +451,7 @@ cards:
     text: |
       **C5 · Rythme**
 
-      Elle prend son temps avant de parler d'action
+      Temps d'échange avant les propositions d'action
 
   - name: Critere 1.6
     tab: A ameliorer
@@ -460,9 +461,9 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C6 · Co-construction**
+      **C6 · Mission**
 
-      La mission vient du parent. Vide si l'absence de mission est adaptée
+      Place du parent dans le choix de la mission. Non notée sans mission
 
   - name: Legende 2
     tab: Excellents
@@ -471,7 +472,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 1
-    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
+    text: "Notes de 0 à 2 :  🟥 0   ⬜ 1   🟩 2   ·   Score : part du maximum atteinte"
 
   - name: Critere 2.1
     tab: Excellents
@@ -483,7 +484,7 @@ cards:
     text: |
       **C1 · Ouverture**
 
-      Le cadre au premier appel, puis le retour sur la mission précédente
+      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
 
   - name: Critere 2.2
     tab: Excellents
@@ -493,9 +494,9 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C2 · Pratiques creusées**
+      **C2 · Pratiques**
 
-      Le parent décrit ce qu'il fait, l'accompagnante relance
+      Exploration de ce que le parent fait avec l'enfant, et relances
 
   - name: Critere 2.3
     tab: Excellents
@@ -507,7 +508,7 @@ cards:
     text: |
       **C3 · Reformulation**
 
-      Elle redit ce que le parent a expliqué
+      Reprise explicite des propos du parent
 
   - name: Critere 2.4
     tab: Excellents
@@ -519,7 +520,7 @@ cards:
     text: |
       **C4 · Valorisation**
 
-      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+      Mise en avant des pratiques du parent et de leur utilité
 
   - name: Critere 2.5
     tab: Excellents
@@ -531,7 +532,7 @@ cards:
     text: |
       **C5 · Rythme**
 
-      Elle prend son temps avant de parler d'action
+      Temps d'échange avant les propositions d'action
 
   - name: Critere 2.6
     tab: Excellents
@@ -541,9 +542,9 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C6 · Co-construction**
+      **C6 · Mission**
 
-      La mission vient du parent. Vide si l'absence de mission est adaptée
+      Place du parent dans le choix de la mission. Non notée sans mission
 
   - name: Legende 3
     tab: Mis a part
@@ -552,7 +553,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 1
-    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
+    text: "Notes de 0 à 2 :  🟥 0   ⬜ 1   🟩 2   ·   Score : part du maximum atteinte"
 
   - name: Critere 3.1
     tab: Mis a part
@@ -564,7 +565,7 @@ cards:
     text: |
       **C1 · Ouverture**
 
-      Le cadre au premier appel, puis le retour sur la mission précédente
+      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
 
   - name: Critere 3.2
     tab: Mis a part
@@ -574,9 +575,9 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C2 · Pratiques creusées**
+      **C2 · Pratiques**
 
-      Le parent décrit ce qu'il fait, l'accompagnante relance
+      Exploration de ce que le parent fait avec l'enfant, et relances
 
   - name: Critere 3.3
     tab: Mis a part
@@ -588,7 +589,7 @@ cards:
     text: |
       **C3 · Reformulation**
 
-      Elle redit ce que le parent a expliqué
+      Reprise explicite des propos du parent
 
   - name: Critere 3.4
     tab: Mis a part
@@ -600,7 +601,7 @@ cards:
     text: |
       **C4 · Valorisation**
 
-      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+      Mise en avant des pratiques du parent et de leur utilité
 
   - name: Critere 3.5
     tab: Mis a part
@@ -612,7 +613,7 @@ cards:
     text: |
       **C5 · Rythme**
 
-      Elle prend son temps avant de parler d'action
+      Temps d'échange avant les propositions d'action
 
   - name: Critere 3.6
     tab: Mis a part
@@ -622,6 +623,6 @@ cards:
     size_x: 4
     size_y: 3
     text: |
-      **C6 · Co-construction**
+      **C6 · Mission**
 
-      La mission vient du parent. Vide si l'absence de mission est adaptée
+      Place du parent dans le choix de la mission. Non notée sans mission
