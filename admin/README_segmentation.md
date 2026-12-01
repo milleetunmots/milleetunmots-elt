@@ -153,6 +153,7 @@ elle ne note pas la co-construction quand l'absence de mission est adaptée.
 Écart moyen modèle − coordinatrice, et notes identiques, un passage par appel :
 
 | | `96530a8b` | `793f9d88` |
+| `272947ea` | 2026-12-01 — **grille resserrée après un début de passe sous `793f9d88`.** Échelle explicitée (1 = l'appel ordinaire, 2 se mérite), C2 demande deux pratiques creusées et plafonne à 1 quand l'inventaire domine, C3 distingue reformulation annoncée, restitution et écho, C4 demande deux valorisations détaillées. Grille en vigueur |
 |---|---|---|
 | C1 | −1,00 (5/18) | 0,00 (11/17) |
 | C2 | −0,50 (6/18) | +0,24 (7/17) |
@@ -172,6 +173,26 @@ dont un qu'elle a noté sur un seul des deux enregistrements. En C3, elle met 0 
 huit appels où le modèle trouve des reformulations : ce qu'elle compte comme
 reformulation n'est pas encore compris, il faut le lui demander sur deux ou
 trois appels (4126833463, 3931563233, 3751748433).
+
+**Le calage sur 18 appels ne suffit pas à valider une grille : regarder aussi la
+répartition sur un tirage de production.** `793f9d88` paraissait correcte sur
+le jeu de la coordinatrice (écarts de +0,1 à +0,5) et s'est révélée inutilisable
+en passe : notes moyennes de 1,6 à 1,9 sur 2, plus rien à trier. Sous
+`272947ea`, les écarts au jeu de calibrage sont de 0,00 (C1), +0,12 (C2), +0,35
+(C3), +0,18 (C4), +0,12 (C5) et −0,18 (C6), ses cinq meilleurs appels notés
+sortent `EXCELLENT` ou à 75 %, et un tirage aléatoire de 41 appels notés donne
+54 % `EXCELLENT`, 44 % `MOYEN`, 2 % `A_AMELIORER`, score moyen 72 % — contre
+57 % en moyenne chez elle sur ses 18 appels. La grille reste donc plus
+généreuse qu'elle, et le flag `A_AMELIORER` presque vide : le dashboard liste
+ensemble `A_AMELIORER` et `MOYEN`, triés par score croissant.
+
+Avant une passe complète, toujours :
+
+```bash
+python admin/calibrer_coordinatrice.py
+python admin/segment_appels_llm.py --flags A_AMELIORER,EXCELLENT,MOYEN \
+    --random --seed 7 --limit 48 --model opus --workers 4
+```
 
 18 appels, une note à ±1 d'un passage à l'autre : ces écarts sont des tendances.
 Ne pas resserrer davantage sur ce seul jeu sans en élargir la base.
@@ -199,7 +220,7 @@ partie système du prompt :
 | `08a2a3dc` | étape 0, l'accord d'enregistrement, et l'arrêt de l'analyse sans accord — avec quatre valeurs d'accord. Jamais passée en production |
 | `96530a8b` | l'accord ramené à deux valeurs, `accord` ou `pas_d_accord`. Les six critères sont toujours identiques : les notes C1…C6 se comparent d'une version à l'autre |
 | `604eedba` | 2026-12-01 — **grille reprise sur les retours de la coordinatrice ; C1, C5, l'origine de la PM et le score ne se comparent plus aux versions précédentes.** C1 : le cadre est jugé au tout premier appel (session 0, `NA`) ; à partir de la session 1, C1 note le retour sur la petite mission précédente, dont l'existence est lue dans la fiche de suivi (`PM_PRECEDENTE`). La vidéo n'est plus exigée, ni en C1 ni en C5. Origine de la PM en trois valeurs, `co_construite` retirée. Étape 1 : familles à pratiques avancées mises à part, appel complet ou non. `points_forts` ajouté. C2, C3, C4 et C6 sont identiques. Version intermédiaire, jamais passée en production |
-| `793f9d88` | 2026-12-01 — **calage sur les 18 appels notés par la coordinatrice ; plus aucun critère n'est comparable aux versions précédentes.** C2, C3 et C5 réécrits pour juger une posture et non des formules ou des décomptes, C4 précisé, C1 assoupli. C6 vaut `NULL` quand l'absence de PM est adaptée, 0 quand la PM est manquée. Score lu en part du maximum (`score_pct`), règle de flag R2. Pas encore passée en production |
+| `793f9d88` | 2026-12-01 — **calage sur les 18 appels notés par la coordinatrice ; plus aucun critère n'est comparable aux versions précédentes.** C2, C3 et C5 réécrits pour juger une posture et non des formules ou des décomptes, C4 précisé, C1 assoupli. C6 vaut `NULL` quand l'absence de PM est adaptée, 0 quand la PM est manquée. Score lu en part du maximum (`score_pct`), règle de flag R2. **Trop généreuse : passe arrêtée après 120 appels** — 91 `EXCELLENT`, 1 `A_AMELIORER`, et sur 31 appels auparavant `A_AMELIORER` un seul le restait |
 
 **Les 99 notes en `80090bc0` ont été produites sans vérifier l'accord.** Elles
 notent donc peut-être des appels qu'on n'avait pas le droit d'évaluer. Les

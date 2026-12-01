@@ -32,6 +32,12 @@
 # d'information du 111 -- famille, statut, duree, decomptes, accord -- a
 # l'exception des cinq compteurs d'appels passes et recus de la session.
 #
+# L'ONGLET « A AMELIORER » PREND AUSSI LES APPELS MOYENS (2026-12-01). La
+# grille reste plus genereuse que la coordinatrice : sur un tirage de 41 appels
+# notes, 2 % sortent A_AMELIORER et 44 % MOYEN. Avec le seul flag A_AMELIORER
+# la liste etait presque vide ; triee par score croissant, elle met en tete ce
+# qu'il y a de plus utile a ecouter, quel que soit le flag.
+#
 # PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
 # remplace. Toujours filtre sur l'accord d'enregistrement par construction --
 # sans accord le flag vaut SANS_ACCORD et n'entre dans aucune liste.
@@ -89,9 +95,9 @@ cards:
     size_y: 16
     filters: [accompagnante, cohorte, session, date, origine_pm]
     description: >
-      Appels au flag « à améliorer » : un tiers du score maximum ou moins, ou pratiques
-      non creusées (C2 = 0) et mission dictée (C6 = 0) à la fois. Du score le
-      plus bas au plus haut. La colonne Manques dit quoi écouter.
+      Appels aux flags « à améliorer » et « moyen », du score le plus bas au
+      plus haut : commencer par le haut de la liste. La colonne Flag distingue
+      les deux, la colonne Manques dit quoi écouter.
     visualization:
       card.title: Appels à améliorer
       table.pivot: false
@@ -127,7 +133,7 @@ cards:
           asset_url                     as "Écoute",
           call_id                       as "Appel"
       from fact.aircall_analysis
-      where segmentation_flag = 'A_AMELIORER'
+      where segmentation_flag in ('A_AMELIORER', 'MOYEN')
         and segmentation_is_grille_courante
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]

@@ -63,3 +63,10 @@ for nom, pre in (("ancienne IA", "ia_"), ("nouvelle", None)):
             paires.append((int(x), int(y)))
         if paires:
             print(f"  {c}: {sum(x==y for x,y in paires)}/{len(paires)}  ecart {sum(y-x for x,y in paires)/len(paires):+.2f}")
+
+print("\nClassement d'ensemble (part du maximum, coordinatrice puis modele) :")
+def part(r):
+    cs = [int(r[c]) for c in ("c1","c2","c3","c4","c5","c6") if r[c] != "NA"]
+    return round(100 * sum(cs) / (2 * len(cs)))
+for a, l in sorted(out.items(), key=lambda kv: -part(ref[kv[0]])):
+    print(f"  {a}  coordo {part(ref[a]):>3} %  modele {str(l.get('score_pct')):>4} %  {l.get('flag')}")

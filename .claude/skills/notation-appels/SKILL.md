@@ -100,7 +100,7 @@ de flag la ligne est étiquetée.
 
 **Deux lectures à ne pas confondre.** Jusqu'à la grille `96530a8b`, C1 notait
 le cadre sur la session 1 et C5 dépendait de la vidéo : ils tiraient
-mécaniquement le score des sessions tardives vers le bas. Depuis `793f9d88`, C1
+mécaniquement le score des sessions tardives vers le bas. Depuis `272947ea`, C1
 note le cadre en session 0 et le retour sur la petite mission ensuite, et la
 vidéo n'est plus exigée : C1, C5 et le score ne se comparent pas d'une grille à
 l'autre. C6, lui, décroît
