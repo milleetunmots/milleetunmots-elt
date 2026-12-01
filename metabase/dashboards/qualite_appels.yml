@@ -1,0 +1,222 @@
+# Qualite des appels -- les listes de travail de la coordinatrice.
+#
+# Remplace l'onglet V2 du dashboard 111 « Dashboard exploration appel », fait a
+# la main dans « Nos analyses » et laisse intact. Reprise du 2026-12-01 sur ses
+# retours ; ce qui a change par rapport au 111, et pourquoi :
+#
+# - LES LISTES SE LISENT SUR LE FLAG, PLUS SUR LE SCORE. Le 111 prenait
+#   score < 6 et score > 8. Un appel dont un morceau manque (INCOMPLET) ou mene
+#   sur le script des familles a pratiques avancees (PRATIQUES_AVANCEES) y
+#   tombait dans les « moins bons » alors qu'il n'a rien a y faire. Le flag les
+#   met a part ; ils ont leur propre onglet, qui sert aussi a controler que la
+#   grille les repere bien.
+# - LES FILTRES SONT BRANCHES. Aucun des onze filtres du 111 ne touchait
+#   l'onglet V2, et ils portaient sur l'ancien fichier de notes manuelles
+#   (analyse_transcript), pas sur la grille.
+# - PAS DE COLONNE « appel entier » : elle venait de ce meme fichier manuel et
+#   restait vide. L'onglet « Mis a part » porte l'information.
+# - Les points forts dans les excellents, les manques dans les a ameliorer : le
+#   pendant l'un de l'autre, jamais les deux dans le meme tableau.
+#
+# PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
+# remplace. Toujours filtre sur l'accord d'enregistrement par construction --
+# sans accord le flag vaut SANS_ACCORD et n'entre dans aucune liste.
+#
+# Les colonnes points forts, enregistrements et l'onglet « Mis a part » restent
+# VIDES tant que la passe de notation sous la grille 604eedba n'a pas tourne :
+# voir admin/README_segmentation.md.
+
+name: Qualité des appels
+description: >
+  Les appels notés par la grille qualité : ceux à retravailler, ceux qui servent
+  d'exemple, et ceux mis à part. Une note isolée est à plus ou moins un point :
+  écouter l'appel avant d'en parler à une accompagnante.
+  Spec : metabase/dashboards/qualite_appels.yml
+
+collection: Claude/Qualite des appels
+database: snowflake_dw
+
+tabs:
+  - A ameliorer
+  - Excellents
+  - Mis a part
+  - Criteres
+
+filters:
+  - slug: accompagnante
+    display_name: Accompagnante
+    type: string/=
+    dimension: FACT.AIRCALL_ANALYSIS.SUPPORTER_NAME
+  - slug: cohorte
+    display_name: Cohorte
+    type: string/=
+    dimension: FACT.AIRCALL_ANALYSIS.COHORT_NAME
+  - slug: session
+    display_name: Session
+    type: number/=
+    dimension: FACT.AIRCALL_ANALYSIS.CALL_SESSION
+  - slug: date
+    display_name: Date de l'appel
+    type: date/all-options
+    dimension: FACT.AIRCALL_ANALYSIS.DATE_CALL_STARTED
+  - slug: origine_pm
+    display_name: Origine de la mission
+    type: string/=
+    dimension: FACT.AIRCALL_ANALYSIS.SEGMENTATION_ORIGINE_PM
+
+cards:
+
+  - name: Qualite · Appels a ameliorer
+    tab: A ameliorer
+    display: table
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 16
+    filters: [accompagnante, cohorte, session, date, origine_pm]
+    description: >
+      Appels au flag « à améliorer » : un tiers du score maximum ou moins, ou pratiques
+      non creusées (C2 = 0) et mission dictée (C6 = 0) à la fois. Du score le
+      plus bas au plus haut. La colonne Manques dit quoi écouter.
+    visualization:
+      card.title: Appels à améliorer
+      table.pivot: false
+    sql: |
+      select
+          date_call_started             as "Date",
+          supporter_name                as "Accompagnante",
+          cohort_name                   as "Cohorte",
+          call_session                  as "Session",
+          segmentation_score_pct        as "Score (%)",
+          segmentation_c1               as "C1",
+          segmentation_c2               as "C2",
+          segmentation_c3               as "C3",
+          segmentation_c4               as "C4",
+          segmentation_c5               as "C5",
+          segmentation_c6               as "C6",
+          segmentation_origine_pm       as "Origine de la mission",
+          segmentation_manques          as "Manques",
+          segmentation_verbatim_cle     as "Verbatim",
+          call_tags                     as "Tags",
+          segmentation_nb_enregistrements as "Enregistrements",
+          asset_url                     as "Écoute",
+          call_id                       as "Appel"
+      from fact.aircall_analysis
+      where segmentation_flag = 'A_AMELIORER'
+        [[and {{accompagnante}}]]
+        [[and {{cohorte}}]]
+        [[and {{session}}]]
+        [[and {{date}}]]
+        [[and {{origine_pm}}]]
+      order by segmentation_score_pct, date_call_started desc
+
+  - name: Qualite · Appels excellents
+    tab: Excellents
+    display: table
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 16
+    filters: [accompagnante, cohorte, session, date, origine_pm]
+    description: >
+      Appels au flag « excellent » : 75 % du score maximum ou plus, avec des
+      pratiques creusées et une mission qui n'est pas dictée. Du score le plus
+      haut au plus bas. La colonne Points forts dit ce qui est réussi.
+    visualization:
+      card.title: Appels excellents
+      table.pivot: false
+    sql: |
+      select
+          date_call_started             as "Date",
+          supporter_name                as "Accompagnante",
+          cohort_name                   as "Cohorte",
+          call_session                  as "Session",
+          segmentation_score_pct        as "Score (%)",
+          segmentation_c1               as "C1",
+          segmentation_c2               as "C2",
+          segmentation_c3               as "C3",
+          segmentation_c4               as "C4",
+          segmentation_c5               as "C5",
+          segmentation_c6               as "C6",
+          segmentation_origine_pm       as "Origine de la mission",
+          segmentation_points_forts     as "Points forts",
+          segmentation_verbatim_cle     as "Verbatim",
+          call_tags                     as "Tags",
+          segmentation_nb_enregistrements as "Enregistrements",
+          asset_url                     as "Écoute",
+          call_id                       as "Appel"
+      from fact.aircall_analysis
+      where segmentation_flag = 'EXCELLENT'
+        [[and {{accompagnante}}]]
+        [[and {{cohorte}}]]
+        [[and {{session}}]]
+        [[and {{date}}]]
+        [[and {{origine_pm}}]]
+      order by segmentation_score_pct desc, date_call_started desc
+
+  - name: Qualite · Appels mis a part
+    tab: Mis a part
+    display: table
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 16
+    filters: [accompagnante, cohorte, session, date, origine_pm]
+    description: >
+      Appels que la grille ne range ni dans les bons ni dans les mauvais :
+      « incomplet » quand un morceau de l'entretien manque, « pratiques
+      avancées » quand l'accompagnante suit le script des familles déjà
+      outillées. À relire pour vérifier que la grille les repère bien.
+    visualization:
+      card.title: Appels mis à part
+      table.pivot: false
+    sql: |
+      select
+          date_call_started             as "Date",
+          supporter_name                as "Accompagnante",
+          cohort_name                   as "Cohorte",
+          call_session                  as "Session",
+          segmentation_score_pct        as "Score (%)",
+          segmentation_c1               as "C1",
+          segmentation_c2               as "C2",
+          segmentation_c3               as "C3",
+          segmentation_c4               as "C4",
+          segmentation_c5               as "C5",
+          segmentation_c6               as "C6",
+          segmentation_origine_pm       as "Origine de la mission",
+          segmentation_flag             as "Motif",
+          segmentation_manques          as "Manques",
+          segmentation_verbatim_cle     as "Verbatim",
+          call_tags                     as "Tags",
+          segmentation_nb_enregistrements as "Enregistrements",
+          asset_url                     as "Écoute",
+          call_id                       as "Appel"
+      from fact.aircall_analysis
+      where segmentation_flag in ('INCOMPLET', 'PRATIQUES_AVANCEES')
+        [[and {{accompagnante}}]]
+        [[and {{cohorte}}]]
+        [[and {{session}}]]
+        [[and {{date}}]]
+        [[and {{origine_pm}}]]
+      order by segmentation_flag, date_call_started desc
+
+  - name: Texte criteres
+    tab: Criteres
+    display: text
+    row: 0
+    col: 0
+    size_x: 16
+    size_y: 9
+    text: |
+      **Chaque critère est noté 0, 1 ou 2. Le score est la part du maximum atteinte.**
+
+      - **C1 — Ouverture** : au tout premier appel, le cadre (1 an, 4 appels, SMS, livres, « ça vous convient ? ») ; aux appels suivants, le retour sur la petite mission précédente.
+      - **C2 — Pratiques creusées** : le parent décrit concrètement ce qu'il fait, l'accompagnante relance.
+      - **C3 — Reformulation** : elle redit explicitement ce que le parent a expliqué.
+      - **C4 — Valorisation** : elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile.
+      - **C5 — Rythme** : elle prend son temps avant de parler d'action.
+      - **C6 — Co-construction de la mission** : non noté quand l'absence de mission est adaptée.
+
+      **Origine de la mission** : *parent* si l'idée vient de lui, *accompagnante* si c'est elle qui l'apporte, *aucune_PM* s'il n'y en a pas.
+
+      Un appel sans accord d'enregistrement n'est jamais noté.

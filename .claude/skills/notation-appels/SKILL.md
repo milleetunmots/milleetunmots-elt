@@ -31,8 +31,9 @@ python admin/segment_appels_llm.py --probe --model opus
 # 2. ce que la passe représente en quota et en heures
 python admin/segment_appels_llm.py --estimate --depuis 6
 
-# 3. calibrer contre les 300 notes manuelles, sur les mêmes appels
-python admin/segment_appels_llm.py --only-notes --limit 30 --model opus
+# 3. calibrer contre les 18 appels notés par la coordinatrice (la référence
+#    depuis le 2026-12-01 ; les 300 notes manuelles ne le sont plus)
+python admin/calibrer_coordinatrice.py --model opus
 
 # 4. la passe, par tranches si le quota l'impose
 python admin/segment_appels_llm.py --depuis 6 --regrille --model opus --workers 4
@@ -97,8 +98,11 @@ plusieurs versions de grille. `origine_note` sépare les notes du modèle
 (`llm`) des 300 notes manuelles (`manuel`), `regle_flag` dit sous quelle règle
 de flag la ligne est étiquetée.
 
-**Deux lectures à ne pas confondre.** C1 note l'introduction du cadre et C5
-dépend de la vidéo : ni l'un ni l'autre n'a de sens hors du premier appel, et ils
-tirent mécaniquement le score des sessions tardives vers le bas. C6, lui, décroît
+**Deux lectures à ne pas confondre.** Jusqu'à la grille `96530a8b`, C1 notait
+le cadre sur la session 1 et C5 dépendait de la vidéo : ils tiraient
+mécaniquement le score des sessions tardives vers le bas. Depuis `793f9d88`, C1
+note le cadre en session 0 et le retour sur la petite mission ensuite, et la
+vidéo n'est plus exigée : C1, C5 et le score ne se comparent pas d'une grille à
+l'autre. C6, lui, décroît
 de 0,81 à 0,51 entre la session 0 et la session 3 sans qu'aucune règle de la
 grille ne devienne plus sévère — c'est un résultat, pas un artefact.

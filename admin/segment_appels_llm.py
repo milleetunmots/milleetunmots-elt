@@ -104,7 +104,12 @@ COMMENTAIRE = re.compile(r"<!--.*?-->", re.S)
 
 NOTES = ["c1", "c2", "c3", "c4", "c5", "c6"]
 DECOMPTES = ["nb_q_ouvertes", "nb_q_fermees", "nb_reformulations"]
-ORIGINES_PM = ["parent", "co_construite", "accompagnante", "aucune_PM"]
+# `co_construite` a ete retiree le 2026-12-01 a la demande de la coordinatrice :
+# la co-construction se joue tout au long de l'appel et c'est C6 qui la note ;
+# l'origine ne dit plus que qui a enonce l'idee en premier. Les notes anterieures
+# (manuelles et grilles <= 96530a8b) portent encore cette valeur.
+ORIGINES_PM = ["parent", "accompagnante", "aucune_PM"]
+TYPES_APPEL = ["standard", "pratiques_avancees"]
 FLAGS = ["EXCELLENT", "MOYEN", "A_AMELIORER"]
 
 # L'accord d'enregistrement est la condition d'acces a la grille : sans lui, on
@@ -125,6 +130,24 @@ ACCORDS = ["accord", "pas_d_accord"]
 # note : c'est l'absence de droit d'analyser.
 FLAG_SANS_ACCORD = "SANS_ACCORD"
 
+# Deux autres appels qu'on ne range ni dans les bons ni dans les mauvais.
+# PRATIQUES_AVANCEES : la famille a deja des pratiques riches, l'accompagnante
+#   suit un autre script (constat + proposition d'arreter). La grille ne s'y
+#   applique pas, les criteres restent NULL.
+# INCOMPLET : un morceau de l'entretien manque. Les criteres sont notes sur ce
+#   qu'on lit, mais une note moyenne ou basse ne dit alors rien de
+#   l'accompagnante : le flag l'ecarte de la liste des appels a ameliorer. Un
+#   appel incomplet qui atteint quand meme EXCELLENT le reste.
+FLAG_PRATIQUES_AVANCEES = "PRATIQUES_AVANCEES"
+FLAG_INCOMPLET = "INCOMPLET"
+
+# Ce qui separe deux enregistrements d'un meme entretien dans la transcription
+# envoyee au modele. Le prompt cite cette ligne mot pour mot.
+COUPURE = "=== coupure : nouvel enregistrement du même entretien ==="
+# En dessous, un enregistrement annexe est un repondeur ou une sonnerie.
+DUREE_MINI_FRAGMENT = 60
+SUIVI_TABLE = "MOTS_DW.FACT.SUPER_TABLE"
+
 # Les colonnes de la table cible, dans l'ordre. Les six premieres reprennent
 # exactement l'en-tete du seed manuel, pour que les deux jeux de notes
 # s'empilent sans traduction.
@@ -133,7 +156,9 @@ COLONNES = (
      "flag", "score"] + NOTES + DECOMPTES
     + ["origine_pm", "manques", "verbatim_cle",
        "origine_note", "modele", "prompt_hash", "effort", "moteur",
-       "regle_flag"]
+       "regle_flag",
+       "points_forts", "type_appel", "appel_complet",
+       "nb_enregistrements", "pm_precedente", "score_pct"]
 )
 
 # Tout ce qui suit l'accord est nullable : quand l'accord manque, le modele doit
@@ -153,11 +178,19 @@ SCHEMA = {
             "items": {"type": "string", "maxLength": 60},
             "maxItems": 3,
         },
+        "points_forts": {
+            "type": ["array", "null"],
+            "items": {"type": "string", "maxLength": 60},
+            "maxItems": 3,
+        },
         "verbatim_cle": {"type": ["string", "null"], "maxLength": 200},
+        "type_appel": {"type": ["string", "null"], "enum": TYPES_APPEL + [None]},
+        "appel_complet": {"type": ["boolean", "null"]},
     },
     "required": ["accord_enregistrement", "accord_verbatim"] + NOTES
                 + ["score", "flag"] + DECOMPTES
-                + ["origine_pm", "manques", "verbatim_cle"],
+                + ["origine_pm", "manques", "points_forts", "verbatim_cle",
+                   "type_appel", "appel_complet"],
     "additionalProperties": False,
 }
 
@@ -194,6 +227,7 @@ def rendre(gabarit, appel):
             .replace("{{ID_APPEL}}", str(appel["call_id"]))
             .replace("{{NUMERO_APPEL}}",
                      "NA" if numero in (None, 0) else str(int(numero)))
+            .replace("{{PM_PRECEDENTE}}", appel.get("pm_precedente") or "inconnu")
             .replace("{{TRANSCRIPTION}}", appel["transcript"]))
 
 
@@ -227,6 +261,16 @@ def creer_table(conn):
                 date_traite       timestamp_ntz default current_timestamp()
             )"""
     )
+    # Colonnes ajoutees le 2026-12-01. En fin de table, pour ne pas deplacer
+    # celles que lisent les requetes existantes.
+    for colonne, type_sql in (("points_forts", "varchar"),
+                              ("type_appel", "varchar"),
+                              ("appel_complet", "boolean"),
+                              ("nb_enregistrements", "number"),
+                              ("pm_precedente", "varchar"),
+                              ("score_pct", "number")):
+        conn.cursor().execute(
+            f"alter table {TARGET_TABLE} add column if not exists {colonne} {type_sql}")
 
 
 def fetch_todo(conn, limit=None, sessions=None, duree_mini=DUREE_MINI,
@@ -313,16 +357,73 @@ def fetch_todo(conn, limit=None, sessions=None, duree_mini=DUREE_MINI,
     elif not force:
         apres_coup.append(f"call_id not in (select id_appel from {TARGET_TABLE})")
 
+    # Un entretien tient souvent en plusieurs enregistrements : la ligne coupe,
+    # l'accompagnante rappelle une heure plus tard pour finir. Depuis avril 2026,
+    # une session sur cinq est dans ce cas. Ne noter que le plus long, c'etait
+    # reprocher a l'accompagnante l'absence de PM ou d'au revoir qui se trouvent
+    # dans le morceau suivant (retour de la coordinatrice, 2026-12-01).
+    #
+    # On recolle donc, dans l'ordre, les enregistrements de la meme famille, de
+    # la meme session et du MEME JOUR que le plus long -- pas ceux d'un autre
+    # jour, qui peuvent etre une relance ou deja l'appel suivant. La note reste
+    # portee par l'identifiant du plus long : c'est lui qu'aircall_analysis
+    # retient.
+    #
+    # Un morceau non anonymise n'est jamais recolle : rien ne sort d'ici sans
+    # etre passe par le NER.
+    if un_par_session:
+        recollage = f"""
+            select p.call_id, p.family_id, p.call_session, p.duration,
+                   p.date_started,
+                   sum(f.nb_segments) as nb_segments,
+                   sum(length(f.transcript)) as nb_car,
+                   listagg(f.transcript, '\n{COUPURE}\n')
+                       within group (order by f.started_at) as transcript,
+                   count(*) as nb_enregistrements
+            from principaux p
+            join {SOURCE_TABLE} f
+              on f.family_id = p.family_id
+             and f.call_session is not distinct from p.call_session
+             and to_date(f.started_at) = to_date(p.started_at)
+             and f.is_anonymisation_complete
+             and (f.call_id = p.call_id or f.duration >= {DUREE_MINI_FRAGMENT})
+            group by 1, 2, 3, 4, 5"""
+    else:
+        recollage = """
+            select call_id, family_id, call_session, duration, date_started,
+                   nb_segments, nb_car, transcript, 1 as nb_enregistrements
+            from principaux"""
+
+    # La petite mission de l'appel precedent se lit dans la fiche de suivi, pas
+    # dans la transcription : is_call{n-1}_goals. Sans elle, le modele devait
+    # deviner s'il y avait quelque chose a reprendre. Seul le oui/non part -- le
+    # texte de la mission est du texte libre non anonymise.
     sql = f"""
-        with candidats as (
+        with principaux as (
             select call_id, family_id, call_session, duration, nb_segments,
-                   length(transcript) as nb_car, transcript, date_started
+                   length(transcript) as nb_car, transcript, date_started,
+                   started_at
             from {SOURCE_TABLE}
             where {' and '.join(conditions + [densite])}
             {selection}
+        ),
+        candidats as ({recollage}
+        ),
+        suivi as (
+            select family_id,
+                   max(is_call0_goals::int) as g0, max(is_call1_goals::int) as g1,
+                   max(is_call2_goals::int) as g2, max(is_call3_goals::int) as g3
+            from {SUIVI_TABLE}
+            group by 1
         )
-        select call_id, call_session, duration, nb_segments, nb_car, transcript
-        from candidats
+        select c.call_id, c.family_id, c.call_session, c.duration,
+               c.nb_segments, c.nb_car,
+               c.transcript, c.nb_enregistrements,
+               case decode(c.call_session, 1, s.g0, 2, s.g1, 3, s.g2, 4, s.g3)
+                   when 1 then 'oui' when 0 then 'non' else 'inconnu'
+               end as pm_precedente
+        from candidats c
+        left join suivi s on s.family_id = c.family_id
         {('where ' + ' and '.join(apres_coup)) if apres_coup else ''}
         {ordre}
         {f'limit {int(limit)}' if limit else ''}
@@ -366,18 +467,29 @@ def reetiqueter(conn):
     deux regles et ne voudrait plus rien dire d'une ligne a l'autre.
     """
     cur = conn.cursor()
-    cur.execute(f"select id_appel, c1, c2, c3, c4, c5, c6, flag, regle_flag "
-                f"from {TARGET_TABLE} "
-                f"where c1 is not null and c6 is not null")
+    # La cle d'une ligne est (appel, grille) : la table est en ajout seul et un
+    # appel renote y porte une ligne par passe. Mettre a jour par id_appel seul
+    # donnait a chaque ligne le flag et le score d'une AUTRE passe du meme
+    # appel -- constate le 2026-12-01, des que deux grilles ont cohabite.
+    cur.execute(f"select id_appel, c1, c2, c3, c4, c5, c6, flag, regle_flag, "
+                f"appel_complet, coalesce(prompt_hash, 'manuel'), score, score_pct "
+                f"from {TARGET_TABLE} where c1 is not null")
     lignes = cur.fetchall()
 
     changements, par_regle = [], {}
-    for id_appel, *notes_brutes, flag_actuel, regle in lignes:
-        note = dict(zip(NOTES, [int(n) for n in notes_brutes]))
-        score, flag, _ = recalculer(note)
+    for (id_appel, *notes_brutes, flag_actuel, regle, complet, grille,
+         score_actuel, pct_actuel) in lignes:
+        note = dict(zip(NOTES, [None if n is None else int(n)
+                                for n in notes_brutes]))
+        score, flag, _, pct = recalculer(note)
+        # Un appel incomplet deja EXCELLENT le reste : le morceau qui manque
+        # ne peut que l'avoir desservi.
+        if complet is False and flag != "EXCELLENT":
+            flag = FLAG_INCOMPLET
         par_regle[regle] = par_regle.get(regle, 0) + 1
-        if flag != flag_actuel or regle != REGLE_FLAG:
-            changements.append((flag, score, REGLE_FLAG, int(id_appel)))
+        if (flag != flag_actuel or regle != REGLE_FLAG
+                or score != score_actuel or pct != pct_actuel):
+            changements.append((flag, score, REGLE_FLAG, int(id_appel), pct, grille))
 
     if not changements:
         print(f"Rien a reetiqueter : tout est deja sous la regle {REGLE_FLAG}.")
@@ -394,12 +506,20 @@ def reetiqueter(conn):
     # aurait mis deux copies en circulation, et c'est exactement comme ca que la
     # stop-list du NER a derive jusqu'a ce que GLiNER prenne « Allo » pour un
     # prenom.
-    valeurs = ", ".join(f"('{f}', {sc}, '{r}', {i})" for f, sc, r, i in changements)
+    valeurs = ", ".join(f"('{f}', {sc}, '{r}', {i}, {p}, '{g}')"
+                        for f, sc, r, i, p, g in changements)
     cur.execute(f"""
         update {TARGET_TABLE} as t
-        set flag = v.flag, score = v.score, regle_flag = v.regle
-        from (values {valeurs}) as v(flag, score, regle, id_appel)
+        set flag = v.flag, score = v.score, regle_flag = v.regle,
+            score_pct = v.score_pct
+        from (values {valeurs}) as v(flag, score, regle, id_appel, score_pct, grille)
         where t.id_appel = v.id_appel
+          and coalesce(t.prompt_hash, 'manuel') = v.grille
+          -- La table est en ajout seul : un meme appel y porte une ligne par
+          -- passe. Sans cette condition, la ligne SANS_ACCORD d'un appel note
+          -- sous une grille anterieure recevait le flag et le score de
+          -- l'ancienne note (16 lignes le 2026-12-01, reparees a la main).
+          and t.c1 is not null
     """)
     print(f"{len(changements)} lignes reetiquetees sous {REGLE_FLAG}.")
     return len(changements)
@@ -460,26 +580,39 @@ def importer_seed(conn):
 #   A_AMELIORER. La regle metier est preservee -- un appel a PM dictee ne peut
 #   pas etre EXCELLENT -- mais elle ne confisque plus les trois quarts du
 #   corpus. Donne 33-37 % / 45-52 % / 10-21 %.
-REGLE_FLAG = "R1"
+# R2 (2026-12-01) : memes seuils, exprimes en part du maximum. C6 n'est plus
+#   note quand l'absence de PM est ADAPTEE (parent deja outille, ou qui n'en
+#   veut pas) -- la coordinatrice ecrit alors « pas de PM » au lieu d'une note.
+#   Une PM manquee, que l'appel n'a jamais cherche a faire emerger, vaut
+#   toujours 0 : c'est le modele qui tranche. Le score se lit donc sur 12 ou
+#   sur 10, et le flag sur score_pct : EXCELLENT a 75 % (9/12, 8/10),
+#   A_AMELIORER a un tiers ou moins (4/12, 3/10). Sur les lignes ou C6 est
+#   note, R2 donne exactement le flag de R1.
+REGLE_FLAG = "R2"
 
 
 def recalculer(note):
     """
-    Score et flag deduits des six notes, en appliquant la grille a la lettre.
+    Score, part du maximum et flag deduits des notes, la grille a la lettre.
 
-    Renvoie (score, flag, ecart) ou ecart dit si le modele avait repondu autre
-    chose. Le flag se lit dans l'ordre, EXCELLENT d'abord.
+    Renvoie (score, flag, ecart, score_pct) ou ecart dit si le modele avait
+    repondu autre chose. C6 peut manquer (aucune PM) : il sort alors du score
+    ET de son maximum. Le flag se lit dans l'ordre, EXCELLENT d'abord.
     """
-    score = sum(int(note[n]) for n in NOTES)
-    c2, c6 = int(note["c2"]), int(note["c6"])
-    if score >= 9 and c2 >= 1 and c6 >= 1:
+    donnees = [int(note[n]) for n in NOTES if note.get(n) is not None]
+    score = sum(donnees)
+    maxi = 2 * len(donnees)
+    c2 = int(note["c2"])
+    c6 = None if note.get("c6") is None else int(note["c6"])
+    # Comparaisons en entiers : 75 % et un tiers, sans arrondi flottant.
+    if 4 * score >= 3 * maxi and c2 >= 1 and c6 != 0:
         flag = "EXCELLENT"
-    elif score <= 4 or (c2 == 0 and c6 == 0):
+    elif 3 * score <= maxi or (c2 == 0 and c6 == 0):
         flag = "A_AMELIORER"
     else:
         flag = "MOYEN"
-    ecart = (int(note.get("score", -1)) != score) or (note.get("flag") != flag)
-    return score, flag, ecart
+    ecart = (int(note.get("score") or -1) != score) or (note.get("flag") != flag)
+    return score, flag, ecart, round(100 * score / maxi)
 
 
 def note_vide(note):
@@ -491,33 +624,74 @@ def note_vide(note):
     notee. Un zero se melerait aux moyennes et ferait passer pour mauvaise une
     accompagnante qu'on n'a pas le droit d'evaluer.
     """
+    # C6 a le droit de manquer : c'est un appel sans PM, pas un appel non note.
     return (note.get("accord_enregistrement") != "accord"
-            or any(note.get(n) is None for n in NOTES))
+            or any(note.get(n) is None for n in NOTES if n != "c6"))
 
 
-def ligne_resultat(appel_id, numero, note, modele, empreinte, effort, moteur):
-    vide = note_vide(note)
-    score, flag = (None, FLAG_SANS_ACCORD) if vide else recalculer(note)[:2]
+def ligne_resultat(appel_id, numero, note, modele, empreinte, effort, moteur,
+                   contexte=None):
+    """
+    La ligne ecrite dans la table. `contexte` porte ce que le script sait de
+    l'appel sans le demander au modele : nombre d'enregistrements recolles,
+    petite mission precedente.
+
+    Quatre issues, dans cet ordre : pas d'accord (rien n'est lu), famille a
+    pratiques avancees (accord donne, grille non applicable), appel incomplet
+    (note mais ecarte des listes), appel note.
+    """
+    # `contexte` est une ligne pandas en pratique : pas de test de verite dessus.
+    contexte = {} if contexte is None else contexte
+    accord = note.get("accord_enregistrement") == "accord"
+    avancees = accord and note.get("type_appel") == "pratiques_avancees"
+    vide = avancees or note_vide(note)
+    complet = note.get("appel_complet") if accord else None
+    pct = None
+    if not vide and note.get("c6") is None and note.get("origine_pm") != "aucune_PM":
+        # C6 ne peut manquer que s'il n'y a pas de PM. Une PM convenue sans
+        # note de co-construction est une reponse incoherente : on la compte 1,
+        # la note du milieu, plutot que de la sortir du score.
+        note = {**note, "c6": 1}
+    if avancees:
+        score, flag = None, FLAG_PRATIQUES_AVANCEES
+    elif vide:
+        score, flag = None, FLAG_SANS_ACCORD
+    else:
+        score, flag, _, pct = recalculer(note)
+        # Un appel incomplet deja EXCELLENT le reste : le morceau qui manque
+        # ne peut que l'avoir desservi.
+        if complet is False and flag != "EXCELLENT":
+            flag = FLAG_INCOMPLET
     manques = [m.strip() for m in (note.get("manques") or []) if m and m.strip()]
+    forts = [m.strip() for m in (note.get("points_forts") or []) if m and m.strip()]
+    nb_enr = contexte.get("nb_enregistrements")
+    garde = (lambda v: (v or "").strip() or None)
     return {
         "id_appel": int(appel_id),
         "numero_appel": None if numero in (None, 0) else int(numero),
         "accord_enregistrement": note.get("accord_enregistrement"),
-        "accord_verbatim": (None if vide
-                            else (note.get("accord_verbatim") or "").strip() or None),
+        "accord_verbatim": garde(note.get("accord_verbatim")) if accord else None,
         "flag": flag,
         "score": score,
-        **{n: None if vide else int(note[n]) for n in NOTES},
+        **{n: None if (vide or note.get(n) is None) else int(note[n])
+           for n in NOTES},
         **{d: None if vide else int(note[d]) for d in DECOMPTES},
         "origine_pm": None if vide else note["origine_pm"],
         "manques": None if vide else ("|".join(manques) or None),
-        "verbatim_cle": None if vide else ((note.get("verbatim_cle") or "").strip() or None),
+        "verbatim_cle": (garde(note.get("verbatim_cle"))
+                         if (avancees or not vide) else None),
         "origine_note": "llm",
         "modele": modele,
         "prompt_hash": empreinte,
         "effort": effort,
         "moteur": moteur,
         "regle_flag": REGLE_FLAG,
+        "points_forts": None if vide else ("|".join(forts) or None),
+        "type_appel": (note.get("type_appel") or "standard") if accord else None,
+        "appel_complet": None if complet is None else bool(complet),
+        "nb_enregistrements": None if nb_enr is None else int(nb_enr),
+        "pm_precedente": contexte.get("pm_precedente"),
+        "score_pct": pct,
     }
 
 
@@ -786,7 +960,8 @@ def noter_en_direct(client, conn, todo, systeme, gabarit, modele, effort, emprei
         note = json.loads(texte_json(message))
         ecarts += bool(not note_vide(note) and recalculer(note)[2])
         ligne = ligne_resultat(appel["call_id"], appel["call_session"],
-                               note, modele, empreinte, effort, "api")
+                               note, modele, empreinte, effort, "api",
+                               contexte=appel)
         lignes.append(ligne)
         print(f"  {i}/{len(todo)}  appel {ligne['id_appel']} : "
               f"{ligne['flag']} {ligne['score']}/12  "
@@ -990,12 +1165,16 @@ def sonder_cli(systeme, gabarit, appel, modele, binaire, schema, extra,
     note, usage, cout_cli = appeler_cli(cmd, message)
     print(f"\nReponse en {time.time()-t0:.0f} s :")
     print("  " + json.dumps(note, ensure_ascii=False))
-    if note_vide(note):
+    if (note.get("accord_enregistrement") == "accord"
+            and note.get("type_appel") == "pratiques_avancees"):
+        print(f"\nFamille a pratiques avancees : la grille ne s'applique pas, "
+              f"la ligne porterait flag={FLAG_PRATIQUES_AVANCEES}.")
+    elif note_vide(note):
         print(f"\nPas d'accord d'enregistrement : rien n'est note, "
               f"la ligne porterait flag={FLAG_SANS_ACCORD} et des criteres a NULL.")
     else:
-        score, flag, ecart = recalculer(note)
-        print(f"\nRecalcul : {flag} {score}/12"
+        score, flag, ecart, pct = recalculer(note)
+        print(f"\nRecalcul : {flag} {score} points, {pct} % du maximum"
               + ("  (le modele disait autre chose)" if ecart else ""))
     if usage:
         print(f"Jetons : {usage}")
@@ -1048,7 +1227,8 @@ def noter_via_cli(conn, todo, systeme, gabarit, empreinte, modele, binaire,
             cout_cli_total += cout_cli or 0
             ecarts += bool(not note_vide(note) and recalculer(note)[2])
             ligne = ligne_resultat(appel["call_id"], appel["call_session"],
-                                   note, modele, empreinte, None, "claude-code")
+                                   note, modele, empreinte, None, "claude-code",
+                                   contexte=appel)
             lignes.append(ligne)
 
             fait = len(lignes) + len(echecs)
@@ -1132,7 +1312,7 @@ def resumer(lignes):
     print("\nRepartition des flags :")
     for flag, nb in df["flag"].value_counts().items():
         print(f"  {flag:<12} {nb:>5}  ({nb/len(df)*100:.0f} %)")
-    print(f"\nScore moyen : {df['score'].mean():.2f}/12")
+    print(f"\nScore moyen : {df['score_pct'].mean():.0f} % du maximum")
     print("Moyenne par critere :")
     for n in NOTES:
         zeros = (df[n] == 0).mean() * 100
@@ -1166,7 +1346,11 @@ def comparer_aux_notes_manuelles(conn, lignes):
     print(f"\nAccord avec les notes manuelles, sur {len(communs)} appels communs :")
     print("  critere  identique  ecart<=1  ecart moyen")
     for n in NOTES + ["score"]:
-        diffs = [abs(int(l[n]) - int(manuel[l["id_appel"]][n])) for l in communs]
+        # Un appel sans accord, ou sans PM pour C6, n'a pas de note a comparer.
+        diffs = [abs(int(l[n]) - int(manuel[l["id_appel"]][n])) for l in communs
+                 if l[n] is not None]
+        if not diffs:
+            continue
         identique = sum(d == 0 for d in diffs) / len(diffs) * 100
         proche = sum(d <= 1 for d in diffs) / len(diffs) * 100
         print(f"  {n.upper():<8} {identique:>8.0f} % {proche:>8.0f} % "
@@ -1174,8 +1358,9 @@ def comparer_aux_notes_manuelles(conn, lignes):
     memes = sum(l["flag"] == manuel[l["id_appel"]]["flag"] for l in communs)
     print(f"  flag identique : {memes}/{len(communs)} ({memes/len(communs)*100:.0f} %)")
 
-    plus_severe = sum(int(l["score"]) < int(manuel[l["id_appel"]]["score"]) for l in communs)
-    plus_doux = sum(int(l["score"]) > int(manuel[l["id_appel"]]["score"]) for l in communs)
+    notes = [l for l in communs if l["score"] is not None]
+    plus_severe = sum(int(l["score"]) < int(manuel[l["id_appel"]]["score"]) for l in notes)
+    plus_doux = sum(int(l["score"]) > int(manuel[l["id_appel"]]["score"]) for l in notes)
     print(f"  le modele note plus bas sur {plus_severe} appels, plus haut sur {plus_doux}.")
 
 

@@ -182,6 +182,9 @@ select
     ac.call_id,
     ac.date_started as date_call_started,
     ac.asset_url,
+    -- Tags poses par l'accompagnante dans Aircall (« Appel "pepite" », « parent
+    -- n'a pas donne son accord »...), a plat pour qu'un tableau les affiche.
+    nullif(array_to_string(ac.tags, ' | '), '') as call_tags,
     at.appel_entier,
     at.accord_parent,
     at.pm_presente,
@@ -231,6 +234,21 @@ select
     seg.verbatim_cle        as segmentation_verbatim_cle,
     seg.origine_note        as segmentation_origine_note,
     seg.modele              as segmentation_modele,
+    -- Ajouts du 2026-12-01 (retours de la coordinatrice). NULL sur les notes
+    -- anterieures : ces colonnes n'existent que depuis la grille 604eedba.
+    -- points_forts est le pendant de manques ; type_appel met a part les
+    -- familles a pratiques avancees (flag PRATIQUES_AVANCEES, criteres NULL) ;
+    -- appel_complet = false donne le flag INCOMPLET ; nb_enregistrements > 1
+    -- quand l'entretien a ete recolle a partir de plusieurs appels du meme jour.
+    seg.points_forts        as segmentation_points_forts,
+    seg.type_appel          as segmentation_type_appel,
+    seg.appel_complet       as segmentation_appel_complet,
+    seg.nb_enregistrements  as segmentation_nb_enregistrements,
+    seg.pm_precedente       as segmentation_pm_precedente,
+    -- Le score rapporte a son maximum : 12, ou 10 quand C6 n'est pas note
+    -- (absence de petite mission adaptee). C'est lui qu'il faut trier et
+    -- moyenner, pas segmentation_score, qui n'a plus un denominateur unique.
+    seg.score_pct           as segmentation_score_pct,
     case when seg.id_appel is not null then 1 else 0 end as has_segmentation,
 
     row_number() over (partition by final.family_id, final.call_session order by ac.date_started) as call_number

@@ -50,19 +50,22 @@ résultat :
 
 | | Critère | Ce qui le fait tomber à 0 |
 |---|---|---|
-| C1 | Introduction du cadre, vidéo proposée | vidéo jamais proposée, ou après 10 min |
+| C1 | Ouverture : le cadre au tout premier appel (session 0), le retour sur la petite mission précédente ensuite | ≤ 1 info du cadre (session 0) ; aucun retour sur l'appel précédent (sessions 1 et +) |
 | C2 | Pratiques creusées par des questions ouvertes | ≤ 3 ouvertes, ou des rafales de fermées |
 | C3 | Reformulation | ≤ 1 reformulation |
 | C4 | Valorisation nommée, utilité expliquée | aucune valorisation, ou des « super » isolés |
-| C5 | Rythme, réflexion commune proposée à temps | question absente, ou précipitation |
+| C5 | Rythme, réflexion commune proposée à temps (5 min après la vidéo, ou après le début de l'échange sur les pratiques s'il n'y a pas de vidéo) | question absente, ou précipitation |
 | C6 | Co-construction de la petite mission | PM dictée par l'accompagnante |
 
 Le score est la somme, sur 12.
 
 ### Le flag, et pourquoi il a changé
 
-**Règle en vigueur (R1)** : `EXCELLENT` si score ≥ 9 **et** C2 ≥ 1 **et** C6 ≥ 1 ·
-`A_AMELIORER` si score ≤ 4, **ou** si C2 = 0 **et** C6 = 0 · sinon `MOYEN`.
+**Règle en vigueur (R2)**, sur la part du maximum atteinte (`score_pct`, le
+maximum valant 12, ou 10 quand C6 n'est pas noté) : `EXCELLENT` si ≥ 75 % **et**
+C2 ≥ 1 **et** C6 ≠ 0 · `A_AMELIORER` si ≤ un tiers, **ou** si C2 = 0 **et** C6 = 0 ·
+sinon `MOYEN`. Sur une ligne où C6 est noté, R2 donne exactement le flag de R1
+(score ≥ 9, score ≤ 4).
 
 C2 et C6 restent le cœur de la posture — un appel à PM dictée ne peut pas être
 `EXCELLENT` — mais il faut désormais que **les deux** échouent pour basculer en
@@ -87,14 +90,106 @@ puis lancer `--reflag` réétiquette toute la table — notes manuelles comprise
 pour que la colonne ne mélange pas deux règles — en une requête. La colonne
 `regle_flag` dit sous quelle règle chaque ligne est étiquetée.
 
+### Ce qui a changé le 2026-12-01, et pourquoi
+
+Retours de la coordinatrice sur le dashboard qualité, chacun vérifié sur les
+appels qu'elle citait.
+
+**Un entretien en plusieurs enregistrements est recollé avant d'être noté.**
+La ligne coupe, l'accompagnante rappelle une heure plus tard pour finir : depuis
+avril 2026, 343 sessions sur 1 623 sont dans ce cas. Ne noter que le plus long
+revenait à reprocher une PM absente qui se trouvait dans le morceau suivant. Le
+script réunit les enregistrements de la même famille, de la même session et du
+**même jour** (60 secondes au moins, anonymisés), séparés par une ligne
+`=== coupure… ===`. La note reste portée par l'identifiant du plus long.
+`nb_enregistrements` dit combien de morceaux ont été réunis. Sur les deux
+exemples signalés, la note passe de 4 et 5 à 8.
+
+**Trois flags qui ne sont ni bons ni mauvais.** `SANS_ACCORD` (inchangé),
+`PRATIQUES_AVANCEES` — la famille a déjà des pratiques riches, l'accompagnante
+constate et propose d'arrêter : autre script, critères à NULL —, et `INCOMPLET` —
+un morceau de l'entretien manque, la note moyenne ou basse est écartée de la
+liste des appels à améliorer. Un appel incomplet qui atteint `EXCELLENT` le
+reste. La salutation manquante en tout début de transcription n'est **pas** une
+incomplétude : l'enregistrement démarre souvent après le bonjour, et un premier
+essai qui la comptait rangeait à tort deux appels entiers en `INCOMPLET`.
+
+**Le critère des pratiques avancées repose sur deux extraits de script.** Le
+script complet reste à fournir par la coordinatrice ; aucun des appels testés
+n'était de ce type, la détection n'est donc pas vérifiée.
+
+**L'origine de la PM n'a plus que trois valeurs.** `co_construite` disparaît :
+la co-construction se joue tout au long de l'appel, c'est C6 qui la note.
+L'origine dit seulement qui a énoncé l'idée en premier. Les notes antérieures
+portent encore `co_construite`.
+
+**La colonne `appel_entier` de `aircall_analysis` est vide parce qu'elle vient
+du seed manuel `analyse_transcript`**, qui ne couvre qu'une poignée d'appels.
+`segmentation_appel_complet` la remplace.
+
+**Le « non, pas de souci » est bien lu comme un accord.** Sur les 1 574 notes de
+la grille `96530a8b`, 54 réponses commencent par « non » juste après la demande
+d'enregistrement : 43 sont classées `accord`, et les 11 autres relues une à une
+sont des refus réels ou des « non » qui répondent à autre chose.
+
+**Les durées de la grille ne sont pas mesurables.** La transcription ne porte
+aucun horodatage : les « 5 minutes après la vidéo » de C5 sont estimées par le
+modèle à la longueur des échanges.
+
+### Le calage sur la coordinatrice (2026-12-01)
+
+La référence humaine de la grille est désormais
+`admin/calibration/coordinatrice_2026-12.csv` : 18 appels que la coordinatrice a
+écoutés et notés critère par critère, en regard des notes de la grille
+`96530a8b`. Les 300 notes manuelles du seed ne servent plus de référence.
+**Après toute retouche du prompt, rejouer `python
+admin/calibrer_coordinatrice.py` avant une passe.**
+
+Ce que ses notes ont appris : elle juge une posture, pas des formules. Elle met
+2 en « pratiques creusées » à un appel de 3 questions ouvertes et 0 à un appel
+de 15 ; elle met 2 en rythme sans que « on réfléchit ensemble » soit prononcé ;
+elle ne note pas la co-construction quand l'absence de mission est adaptée.
+
+Écart moyen modèle − coordinatrice, et notes identiques, un passage par appel :
+
+| | `96530a8b` | `793f9d88` |
+|---|---|---|
+| C1 | −1,00 (5/18) | 0,00 (11/17) |
+| C2 | −0,50 (6/18) | +0,24 (7/17) |
+| C3 | +0,50 (9/18) | +0,53 (5/17) |
+| C4 | +0,33 (7/18) | +0,41 (7/17) |
+| C5 | −1,11 (3/18) | +0,12 (11/17) |
+| C6 | −0,25 (7/12) | +0,09 (5/11) |
+
+**Ce qui marche** : ses six meilleurs appels (83 % et plus) sont tous
+`EXCELLENT` ou `PRATIQUES_AVANCEES`, avec le même score à un point près ; ses
+quatre plus mauvais (33 % et moins) ne sont jamais `EXCELLENT`.
+
+**Ce qui ne marche pas encore** : le modèle reste plus généreux qu'elle en C3 et
+C4, et ses quatre plus mauvais appels sortent `MOYEN` (42 à 60 %), pas
+`A_AMELIORER`. Quatre appels qu'elle note entre 41 et 70 % sortent `EXCELLENT` —
+dont un qu'elle a noté sur un seul des deux enregistrements. En C3, elle met 0 à
+huit appels où le modèle trouve des reformulations : ce qu'elle compte comme
+reformulation n'est pas encore compris, il faut le lui demander sur deux ou
+trois appels (4126833463, 3931563233, 3751748433).
+
+18 appels, une note à ±1 d'un passage à l'autre : ces écarts sont des tendances.
+Ne pas resserrer davantage sur ce seul jeu sans en élargir la base.
+
+**`--reflag` met à jour par (appel, grille), plus par appel seul.** La table
+porte une ligne par passe ; la mise à jour par `id_appel` donnait à chaque ligne
+le flag et le score d'une autre passe du même appel dès que deux grilles
+cohabitaient. Constaté et réparé le 2026-12-01.
+
 Ce que la grille ne dit pas : si la famille a progressé. Elle note ce que
 l'accompagnante fait, pas l'effet obtenu. Pour l'effet, c'est
 `.claude/skills/analyse-cohorte` et les taux d'appels OK.
 
 Le texte des critères vit dans `admin/prompts/segmentation_appel.md` et nulle
-part ailleurs. Il est repris mot pour mot de la grille calibrée à la main :
-**ne pas le reformuler** sans conscience de rompre la comparabilité avec les 300
-premières notes. Les versions se suivent par `prompt_hash`, empreinte de la
+part ailleurs. Pour C2, C3, C4 et C6 il est repris mot pour mot de la grille
+calibrée à la main : **ne pas le reformuler** sans conscience de rompre la
+comparabilité avec les 300 premières notes. C1 et C5 ont été réécrits le
+2026-12-01 et ne s'y comparent plus. Les versions se suivent par `prompt_hash`, empreinte de la
 partie système du prompt :
 
 | empreinte | ce qui change |
@@ -103,6 +198,8 @@ partie système du prompt :
 | `59cb3b8c` | seuils de flag R1. Les six critères sont identiques |
 | `08a2a3dc` | étape 0, l'accord d'enregistrement, et l'arrêt de l'analyse sans accord — avec quatre valeurs d'accord. Jamais passée en production |
 | `96530a8b` | l'accord ramené à deux valeurs, `accord` ou `pas_d_accord`. Les six critères sont toujours identiques : les notes C1…C6 se comparent d'une version à l'autre |
+| `604eedba` | 2026-12-01 — **grille reprise sur les retours de la coordinatrice ; C1, C5, l'origine de la PM et le score ne se comparent plus aux versions précédentes.** C1 : le cadre est jugé au tout premier appel (session 0, `NA`) ; à partir de la session 1, C1 note le retour sur la petite mission précédente, dont l'existence est lue dans la fiche de suivi (`PM_PRECEDENTE`). La vidéo n'est plus exigée, ni en C1 ni en C5. Origine de la PM en trois valeurs, `co_construite` retirée. Étape 1 : familles à pratiques avancées mises à part, appel complet ou non. `points_forts` ajouté. C2, C3, C4 et C6 sont identiques. Version intermédiaire, jamais passée en production |
+| `793f9d88` | 2026-12-01 — **calage sur les 18 appels notés par la coordinatrice ; plus aucun critère n'est comparable aux versions précédentes.** C2, C3 et C5 réécrits pour juger une posture et non des formules ou des décomptes, C4 précisé, C1 assoupli. C6 vaut `NULL` quand l'absence de PM est adaptée, 0 quand la PM est manquée. Score lu en part du maximum (`score_pct`), règle de flag R2. Pas encore passée en production |
 
 **Les 99 notes en `80090bc0` ont été produites sans vérifier l'accord.** Elles
 notent donc peut-être des appels qu'on n'avait pas le droit d'évaluer. Les
@@ -422,10 +519,13 @@ sélectionne la colonne sans la caster. Ne pas « réparer » le script en
 réintroduisant la colonne.
 
 **`numero_appel` vaut `NULL` pour la session 0, pas `0`.** C'est la convention
-des 300 notes manuelles (`NA` dans le seed), et le critère C1 en dépend : « si
-`NUMERO_APPEL` ≠ 1, ne juger que la vidéo ». Une session 0 passée pour un
-premier appel se verrait reprocher de ne pas introduire un cadre qu'elle n'a pas
-à introduire.
+des 300 notes manuelles (`NA` dans le seed), et le critère C1 en dépend : `NA`
+désigne le tout premier appel, celui où le cadre est posé ; à partir de 1, C1
+note le retour sur la petite mission précédente. Jusqu'à la grille `96530a8b`
+la règle était inversée (« si `NUMERO_APPEL` ≠ 1, ne juger que la vidéo ») : la
+session 1 était sanctionnée pour un cadre déjà posé — C1 moyen de 0,35 dans les
+notes manuelles, contre 1,37 en session 0 — et la session 0 n'était jamais
+contrôlée dessus.
 
 **Le seuil de 400 secondes vient de `aircall_analysis.is_real_call`.** Les deux
 doivent désigner le même sous-ensemble. En dessous, on note des répondeurs —

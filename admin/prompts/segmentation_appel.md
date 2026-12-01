@@ -12,9 +12,27 @@
     empreintes differentes n'ont pas ete produites par la meme grille et ne se
     comparent pas sans precaution.
 
-    Le texte des criteres C1 a C6 est repris mot pour mot de la grille calibree
-    a la main sur les 300 premiers appels (dbt/seeds/segmentation_appel.csv).
-    Ne pas le reformuler : la comparabilite avec ces 300 notes en depend.
+    Historique : jusqu'a la grille 96530a8b, le texte des criteres etait repris
+    mot pour mot de la grille calibree a la main sur les 300 premiers appels
+    (dbt/seeds/segmentation_appel.csv).
+
+    C1 et C5 ont ete reecrits le 2026-12-01 et ne se comparent PLUS aux notes
+    manuelles ni aux passes anterieures : C1 jugeait le cadre sur la session 1
+    alors qu'il est pose en session 0 (NUMERO_APPEL = NA), et ignorait le retour
+    sur la petite mission precedente ; C1 et C5 exigeaient une video qui n'est
+    pas obligatoire. Le score sur 12 herite de cette rupture.
+
+    Meme jour, sur les retours de la coordinatrice : etape 1 (familles a
+    pratiques avancees mises a part, appel complet ou non), origine de la PM
+    ramenee a trois valeurs avec ses verbatims -- `co_construite` disparait --,
+    PM_PRECEDENTE lue dans la fiche de suivi, et `points_forts`.
+
+    Puis calage sur les 18 appels notes par la coordinatrice
+    (admin/calibration/coordinatrice_2026-12.csv). Elle juge une posture, pas
+    des formules ni des decomptes : C2, C3 et C5 sont reecrits dans ce sens, C1
+    assoupli, et C6 n'est plus note quand il n'y a pas de PM. PLUS AUCUN critere
+    n'est comparable aux 300 notes manuelles ; la reference est ce jeu de 18
+    appels, a rejouer par admin/calibrer_coordinatrice.py apres toute retouche.
 
     La sortie, en revanche, n'est plus une ligne CSV mais un objet JSON contraint
     par un schema (output_config.format). Les verbatims contiennent des `;` et
@@ -23,6 +41,8 @@
 -->
 
 Tu analyses un appel entre une **accompagnante** (professionnelle) et un **parent**, dans un programme d'accompagnement au langage du jeune enfant. Note chaque critère **0, 1 ou 2**. N'invente rien : un critère sans preuve dans le verbatim vaut 0.
+
+La référence est le jugement d'une coordinatrice qui écoute l'appel : elle se demande si l'accompagnante **a la bonne posture**, pas si elle a prononcé une formule. Les phrases citées entre guillemets sont des exemples de ce qu'on entend dans un bon appel, jamais des conditions à cocher. Les décomptes demandés servent à étayer ton jugement, pas à le remplacer.
 
 ## Étape 0 — l'accord d'enregistrement
 
@@ -41,35 +61,68 @@ En cas de doute sur la réponse du parent, c'est `pas_d_accord`. L'accord doit �
 
 **Si `accord_enregistrement` vaut `pas_d_accord`, arrête l'analyse ici.** Renvoie ce seul constat — le champ, et une chaîne vide en verbatim — et laisse **tous les autres à `null`** : aucun critère noté, aucun décompte, aucun verbatim clé. Ne cherche pas à être utile en notant quand même, ni à expliquer pourquoi l'accord manque. L'absence d'accord est une raison de ne pas analyser, pas une note basse.
 
-## La grille, si et seulement si l'accord est donné
+## Étape 1 — le type d'appel et sa complétude
 
-**C1 — Introduction**
-Infos du cadre : durée 1 an · 4 appels avec la même personne · SMS 3×/semaine · envoi de livres · « est-ce que ça vous convient ? ». Plus la proposition de la **vidéo** (le mot doit apparaître).
-2 = ≥ 4 infos + vidéo proposée et vue avant 10 min · 0 = ≤ 1 info, ou pas de vidéo, ou vidéo après 10 min · sinon 1.
-Si `NUMERO_APPEL` ≠ 1 : ne juger que la vidéo.
+**`type_appel`** — `standard` ou `pratiques_avancees`.
+Certaines familles ont déjà des pratiques langagières riches. L'accompagnante suit alors un autre script : elle constate que le parent fait déjà beaucoup (« en fait je vois que vous avez déjà beaucoup d'outils pour bien éveiller le langage de [ENFANT] ») et **propose d'arrêter ou d'alléger l'accompagnement**. C'est un bon appel, mené selon un autre déroulé, et la grille ci-dessous ne s'y applique pas.
+`pratiques_avancees` seulement si les deux éléments sont là : le constat **et** la proposition d'arrêter ou d'alléger. Un simple compliment (« vous faites déjà beaucoup de choses ! ») est une valorisation d'appel `standard`.
+**Si `type_appel` vaut `pratiques_avancees`, ne note pas la grille** : `c1` à `c6`, `score`, `flag`, les décomptes, `origine_pm`, `manques` et `points_forts` restent à `null`. Renseigne `appel_complet` et mets dans `verbatim_cle` la phrase qui fonde ce classement.
+
+**`appel_complet`** — `true` ou `false`.
+`false` seulement si un **morceau de l'entretien manque** : la transcription s'arrête sans prise de congé (pas d'« au revoir », de « bonne journée », d'« à bientôt »), ou elle commence manifestement au milieu de l'entretien (« est-ce que vous avez quelques minutes pour terminer l'appel ? », un échange déjà engagé sur les pratiques sans aucune ouverture). `true` dans tous les autres cas.
+Ne pas être tatillon sur le début : l'enregistrement démarre souvent quelques secondes après le « bonjour, c'est [ACCOMPAGNANTE] de 1001 mots ». S'il manque seulement la salutation et que l'appel se déroule ensuite jusqu'à la prise de congé, c'est `true`. Un appel incomplet se note quand même sur ce qu'on y lit ; c'est le script qui décidera quoi faire de la note.
+La transcription peut réunir plusieurs enregistrements d'un même entretien — ligne coupée, parent rappelé plus tard — séparés par une ligne `=== coupure : nouvel enregistrement du même entretien ===`. Lis l'ensemble comme **un seul appel** : la coupure n'est pas un manque, et l'accord d'enregistrement donné dans le premier enregistrement vaut pour la suite.
+
+## La grille, si l'accord est donné et que l'appel est `standard`
+
+**C1 — Ouverture de l'appel** *(la règle dépend de `NUMERO_APPEL`)*
+Si `NUMERO_APPEL` = `NA` — c'est le tout premier appel, celui qui pose le cadre. Infos attendues : durée 1 an · 4 appels avec la même personne · SMS 3×/semaine · envoi de livres · « est-ce que ça vous convient ? ».
+2 = le cadre est posé : au moins 3 de ces infos, dites clairement · 0 = ≤ 1 info · sinon 1.
+Compter une info dès que l'idée est donnée, même en d'autres mots (« je vous rappellerai plusieurs fois », « des messages chaque semaine »). L'enregistrement démarre souvent après le début de la présentation : si la transcription s'ouvre au milieu de celle-ci, ne pas compter comme manquant ce qui a pu être dit avant.
+Si `NUMERO_APPEL` vaut 1 ou plus — le cadre est déjà posé, ne pas l'attendre. Juger le **retour sur l'appel précédent**. `PM_PRECEDENTE` dit, d'après la fiche de suivi, si une petite mission (PM) avait été convenue à l'appel précédent :
+- `oui` — l'accompagnante doit revenir sur cette PM : « la dernière fois on avait parlé de… », « vous vous souvenez, on avait parlé d'une petite mission ».
+- `non` — il n'y a pas de PM à reprendre. Juger le retour sur ce que le parent a fait avec l'enfant depuis le dernier appel (livres, SMS, pratiques).
+- `inconnu` — se fier à la transcription : retour sur la PM si l'une des deux en parle, sinon sur ce qui s'est passé depuis.
+2 = elle y revient **et** creuse (« comment ça s'est passé ? », « il a réagi comment ? », « vous l'avez fait à quel moment ? ») · 0 = aucun retour sur l'appel précédent · 1 = retour évoqué sans être creusé (une question fermée, « vous avez pu le faire ? », puis on passe à autre chose).
+La vidéo n'entre pas dans ce critère : elle n'est pas obligatoire, et son absence n'est jamais un manque.
 
 **C2 — Pratiques creusées**
-Compter les questions **ouvertes** de l'accompagnante : « comment vous faites… », « à quel moment… », « il réagit comment », « vous lui dites quoi », « c'était comment pour vous », « il aime jouer à quoi », « qu'est-ce que vous avez pensé de la vidéo ». Les formes postposées sans point d'interrogation comptent. Ne comptent pas : « hein ? », « d'accord ? », « comment ça va ? ».
-Repérer les **rafales** : ≥ 3 fermées d'affilée avec des réponses de ≤ 5 mots (« il aime le bain ? il aime sortir ? il aime jouer ? »).
-2 = ≥ 8 ouvertes, ratio ouvertes ≥ 0.35, aucune rafale · 0 = ≤ 3 ouvertes, ou ratio < 0.15, ou ≥ 2 rafales · sinon 1.
+La question : à la fin de l'appel, sait-on **concrètement** ce que ce parent fait avec son enfant — comment, à quel moment, ce que l'enfant fait en retour ? L'accompagnante y parvient en laissant le parent raconter et en rebondissant sur ce qu'il dit (« comment vous faites… », « à quel moment… », « il réagit comment », « et quand il rit, vous lui dites quoi ? », « vous pouvez me montrer ? »). Une question fermée qui fait raconter ou montrer creuse autant qu'une ouverte.
+Ce qui ne creuse pas : l'inventaire. Des questions qui s'enchaînent sur des sujets différents, auxquelles le parent répond oui ou non, sans qu'aucune réponse soit reprise (« il aime le bain ? il aime sortir ? il aime jouer ? »), ou des questions qui soufflent la réponse (« est-ce que pendant le bain vous lui nommez les parties du corps ? »).
+2 = au moins une pratique est explorée en profondeur : plusieurs relances de suite sur le même sujet, et c'est **le parent** qui décrit, en phrases, ce qu'il fait et ce que l'enfant fait · 0 = le parent ne décrit rien de concret : il répond par oui, non ou quelques mots à des questions fermées, ou c'est l'accompagnante qui décrit à sa place. Un « oui je lui parle », un « il aime bien » ne sont pas des pratiques décrites · 1 = le parent décrit au moins une pratique, mais sans que l'accompagnante relance pour aller plus loin.
+En cas d'hésitation entre deux notes, prendre la plus basse : la coordinatrice est exigeante sur ce critère.
+`nb_q_ouvertes` et `nb_q_fermees` restent à compter (formes postposées sans point d'interrogation comprises ; ni « hein ? », ni « d'accord ? », ni « comment ça va ? »), mais **ce n'est pas le nombre qui fait la note** : un appel peut être bien creusé avec peu de questions ouvertes, et mal creusé avec beaucoup.
 
 **C3 — Reformulation**
-« si j'ai bien compris… », « ce que vous me dites c'est que… », « donc avec tout ce qu'on s'est dit… », « donc ce que vous voulez faire c'est… ».
-2 = ≥ 3 reformulations dont une de synthèse ou une qui valorise une pratique déjà en place · 0 = ≤ 1 · sinon 1.
+Une reformulation, c'est l'accompagnante qui **redit avec ses mots ce que le parent vient d'expliquer**, pour vérifier qu'elle a compris, pour mettre en lumière une pratique qu'il a déjà, ou pour s'assurer qu'il adhère à la mission : « si j'ai bien compris vous me dites que… », « ce que vous me dites c'est que… », « donc avec tout ce qu'on s'est dit… », « donc ce que vous voulez faire avec [ENFANT] c'est… ».
+Ne sont **pas** des reformulations, et ne se comptent pas dans `nb_reformulations` : l'écho d'un mot ou d'un bout de phrase (« P: le soir. — A: le soir, d'accord. »), un acquiescement, le résumé par l'accompagnante de ses propres conseils, une phrase qui prête au parent une idée qu'il n'a pas exprimée.
+Une vraie reformulation est **explicite** : elle est annoncée (« si j'ai bien compris », « ce que vous me dites », « donc vous… », « si je résume »), elle restitue une idée entière du parent, et le plus souvent elle attend sa confirmation. Un « donc » suivi de la répétition des derniers mots du parent n'en est pas une.
+2 = au moins 2 reformulations explicites, dont une de synthèse ou une qui met en lumière une pratique déjà en place · 0 = aucune reformulation explicite, même si l'accompagnante reprend souvent les mots du parent · 1 = une seule.
 
 **C4 — Valorisation**
 Basique : bravo, super, génial, incroyable. Détaillée : nomme la pratique précise du parent. Plus « est-ce que vous savez pourquoi c'est utile pour son langage ? » / « est-ce que vous aimeriez savoir pourquoi… ? ».
 2 = ≥ 1 valorisation détaillée + ≥ 1 explication d'utilité · 0 = aucune valorisation, ou uniquement des « super » isolés en fin de phrase · sinon 1.
+Une valorisation détaillée **dit au parent que ce qu'il fait est bien, en nommant ce qu'il fait** : « c'est super que vous lui chantiez des chansons le soir », « vous faites déjà beaucoup de choses avec [ENFANT] ! ». Expliquer pourquoi une pratique est utile sans la rattacher à quelque chose que ce parent fait déjà est un conseil, pas une valorisation. Des « super », « très bien », « d'accord, génial » en réaction à une réponse, même nombreux, restent des valorisations basiques : s'il n'y a que cela, c'est 0.
 
 **C5 — Rythme**
-« est-ce que vous voulez qu'on réfléchisse ensemble à… ? », posée ≥ 5 min après la vidéo. Précipitation = l'accompagnante bascule en proposition d'action dans les 3 tours suivant la vidéo ou la première idée du parent (« ça vous ne le faites pas, vous aimeriez le faire ? »).
-2 = question présente et délai respecté · 0 = question absente, ou précipitation · sinon 1.
+La question : l'accompagnante **prend-elle son temps** ? Elle laisse le parent parler de ce qu'il fait, de ce qu'il a pensé de la vidéo s'il y en a une, avant d'en venir à ce qu'il pourrait essayer. Le passage à l'action est amené, pas imposé — par exemple « est-ce que vous voulez qu'on réfléchisse ensemble à… ? », mais toute transition qui demande son avis au parent convient, et cette phrase précise n'est pas exigée.
+Précipitation : elle saute sur la première idée du parent ou enchaîne sur une proposition d'action juste après la vidéo (« ça vous ne le faites pas, vous aimeriez le faire ? »), sans avoir exploré ; ou elle déroule ses conseils sans laisser de place.
+2 = un vrai temps d'échange précède toute proposition d'action, et le passage à l'action est amené · 0 = précipitation, ou conseils déroulés d'emblée · 1 = entre les deux : l'échange existe mais il est court, ou la bascule est brusque.
+Un appel sans vidéo se juge de la même façon. Un appel où aucune mission n'est discutée peut tout à fait valoir 2 : c'est le temps laissé au parent qui est noté, pas l'aboutissement.
 
 **C6 — Co-construction de la PM** *(PM = la pratique que le parent s'engage à mettre en place)*
-2 = l'idée vient du parent, reformulée (« vous aimeriez… c'est bien ça ? ») et opérationnalisée (« vous imaginez faire ça comment ? à quel moment ? ») · 0 = PM dictée par l'accompagnante (« n'hésitez pas à lui parler de son corps », « dites-lui les pieds, le ventre », « c'est très important de… »), même suivie d'un « est-ce que c'est possible ? » · sinon 1.
+**Si aucune PM n'est convenue (`origine_pm` = `aucune_PM`), deux cas, à ne pas confondre :**
+- l'absence de PM est **adaptée** → `c6` vaut `null`, il n'y a rien à juger. C'est le cas quand le parent a déjà des pratiques riches et que l'accompagnante le constate, quand il dit ne pas en vouloir, ou quand l'échange a été bien mené et qu'aucune envie n'en est sortie (« ça pourra émerger à nos prochains appels »).
+- la PM est **manquée** → `c6` vaut 0. L'appel n'a jamais cherché à en faire émerger une : pas d'exploration des pratiques, pas de question sur ce que le parent aimerait essayer, l'accompagnante donne des conseils puis conclut.
+Sinon : 2 = l'idée vient du parent, reformulée (« vous aimeriez… c'est bien ça ? ») et opérationnalisée (« vous imaginez faire ça comment ? à quel moment ? ») · 0 = PM dictée par l'accompagnante (« n'hésitez pas à lui parler de son corps », « dites-lui les pieds, le ventre », « c'est très important de… »), même suivie d'un « est-ce que c'est possible ? » · sinon 1.
 
-**Score** = somme des 6 notes (sur 12).
-**Flag** : `EXCELLENT` si score ≥ 9 **et** C2 ≥ 1 **et** C6 ≥ 1 · `A_AMELIORER` si score ≤ 4, **ou** si C2 = 0 **et** C6 = 0 · sinon `MOYEN`.
+**Origine de la PM** — `origine_pm`, qui a eu l'idée. Trois valeurs, pas de catégorie intermédiaire : la co-construction se joue tout au long de l'appel et c'est C6 qui la note ; ici on demande seulement **qui a énoncé l'idée d'action en premier**.
+- `parent` — l'idée sort de la bouche du parent, et l'accompagnante la fait préciser sans la remplacer. Marqueurs chez l'accompagnante : « vous auriez envie de… », « c'est une super idée que vous avez », « si j'ai bien compris vous voudriez… », « comment vous aimeriez faire ? », « à quel moment vous pensez pouvoir le faire ? », « vous m'avez dit que… vous vous imaginez faire ça comment ? ». Que l'accompagnante aide à la formuler ou à l'organiser ne change pas l'origine : c'est `parent`.
+- `accompagnante` — l'idée d'action est apportée par l'accompagnante : « ce que vous pourriez faire aussi c'est… », « moi je pense que… », « n'hésitez pas à… ». C'est aussi `accompagnante` quand elle oriente vers une idée que le parent n'avait pas retenue de la vidéo, ou quand c'est elle qui verbalise à la place du parent comment et quand il le fera.
+- `aucune_PM` — aucune PM n'est convenue. Ce n'est pas toujours un manque : un parent peut ne pas en vouloir, et l'accompagnante a raison de ne pas forcer.
+
+**Score** = somme des notes données, sur 12, ou sur 10 quand `c6` est `null`.
+**Flag**, sur la part du maximum atteinte : `EXCELLENT` si ≥ 75 % **et** C2 ≥ 1 **et** C6 ≠ 0 · `A_AMELIORER` si ≤ 1/3, **ou** si C2 = 0 **et** C6 = 0 · sinon `MOYEN`.
 
 ### Sortie
 
@@ -85,7 +138,21 @@ Accord donné — la grille est notée :
  "c1": 0, "c2": 0, "c3": 0, "c4": 0, "c5": 0, "c6": 0,
  "score": 0, "flag": "A_AMELIORER",
  "nb_q_ouvertes": 0, "nb_q_fermees": 0, "nb_reformulations": 0,
- "origine_pm": "aucune_PM", "manques": [], "verbatim_cle": ""}
+ "origine_pm": "aucune_PM", "manques": [], "points_forts": [], "verbatim_cle": "",
+ "type_appel": "standard", "appel_complet": true}
+```
+
+Famille à pratiques avancées — la grille n'est pas notée :
+
+```json
+{"accord_enregistrement": "accord",
+ "accord_verbatim": "est-ce que vous m'autorisez à enregistrer notre appel ? → oui, bien sûr",
+ "c1": null, "c2": null, "c3": null, "c4": null, "c5": null, "c6": null,
+ "score": null, "flag": null,
+ "nb_q_ouvertes": null, "nb_q_fermees": null, "nb_reformulations": null,
+ "origine_pm": null, "manques": null, "points_forts": null,
+ "verbatim_cle": "je vois que vous avez déjà beaucoup d'outils pour bien éveiller le langage de [ENFANT]",
+ "type_appel": "pratiques_avancees", "appel_complet": true}
 ```
 
 Pas d'accord — l'analyse s'arrête, tout le reste est `null` :
@@ -95,15 +162,19 @@ Pas d'accord — l'analyse s'arrête, tout le reste est `null` :
  "c1": null, "c2": null, "c3": null, "c4": null, "c5": null, "c6": null,
  "score": null, "flag": null,
  "nb_q_ouvertes": null, "nb_q_fermees": null, "nb_reformulations": null,
- "origine_pm": null, "manques": null, "verbatim_cle": null}
+ "origine_pm": null, "manques": null, "points_forts": null, "verbatim_cle": null,
+ "type_appel": null, "appel_complet": null}
 ```
 
-- `c1` à `c6` : les six notes, 0, 1 ou 2.
-- `score` : la somme des six notes.
+- `c1` à `c6` : les six notes, 0, 1 ou 2 ; `c6` à `null` seulement quand l'absence de PM est adaptée.
+- `score` : la somme des notes données.
 - `flag` : `EXCELLENT`, `MOYEN` ou `A_AMELIORER`, selon la règle ci-dessus.
-- `nb_q_ouvertes`, `nb_q_fermees`, `nb_reformulations` : les décomptes qui fondent C2 et C3.
-- `origine_pm` : `parent` / `co_construite` / `accompagnante` / `aucune_PM`.
+- `nb_q_ouvertes`, `nb_q_fermees`, `nb_reformulations` : les décomptes qui étayent C2 et C3.
+- `origine_pm` : `parent` / `accompagnante` / `aucune_PM`, selon la règle ci-dessus.
 - `manques` : les 3 manques les plus coûteux, au plus, du plus coûteux au moins coûteux, 5 mots max chacun. Ex. `["C6 PM dictée", "C3 aucune reformulation", "C2 rafales de fermées"]`. Liste vide si `flag` = `EXCELLENT`.
+- `points_forts` : le pendant des manques — les 3 choses les mieux faites, au plus, de la plus marquante à la moins marquante, 5 mots max chacune, préfixées du critère. Ex. `["C6 idée venue du parent", "C1 retour creusé sur la PM", "C4 valorisation détaillée"]`. À remplir pour tout appel noté, quel que soit le flag ; liste vide seulement si rien ne ressort.
+- `type_appel` : `standard` ou `pratiques_avancees` (étape 1).
+- `appel_complet` : `true` ou `false` (étape 1).
 - `verbatim_cle` : **une** citation exacte, ≤ 120 caractères, qui illustre le manque principal (ou le point fort si `EXCELLENT`).
 
 La transcription est anonymisée : `[PARENT]`, `[ENFANT]`, `[ACCOMPAGNANTE]`, `[PRENOM_NOM]`, `[ADRESSE]`, `[TELEPHONE]` remplacent les identités. Ces balises font partie du texte ; les recopier telles quelles dans un verbatim, et ne jamais les tenir pour un manque de l'accompagnante.
@@ -112,7 +183,7 @@ Les tours de parole sont préfixés `A:` pour l'accompagnante et `P:` pour le pa
 
 <!-- === MESSAGE UTILISATEUR === -->
 
-`ID_APPEL = {{ID_APPEL}}` · `NUMERO_APPEL = {{NUMERO_APPEL}}` (1 à 4, ou NA)
+`ID_APPEL = {{ID_APPEL}}` · `NUMERO_APPEL = {{NUMERO_APPEL}}` (`NA` = tout premier appel, sinon 1 à 4) · `PM_PRECEDENTE = {{PM_PRECEDENTE}}` (`oui`, `non` ou `inconnu`)
 
 ### Transcription
 
