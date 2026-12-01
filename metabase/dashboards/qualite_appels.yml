@@ -15,8 +15,8 @@
 #   (analyse_transcript), pas sur la grille.
 # - PAS DE COLONNE « appel entier » : elle venait de ce meme fichier manuel et
 #   restait vide. L'onglet « Mis a part » porte l'information.
-# - Les points forts dans les excellents, les manques dans les a ameliorer : le
-#   pendant l'un de l'autre, jamais les deux dans le meme tableau.
+# - Les points forts dans les excellents, les manques dans les a ameliorer et
+#   les mis a part : le pendant l'un de l'autre.
 #
 # SEULES LES NOTES DE LA GRILLE EN VIGUEUR SONT AFFICHEES
 # (segmentation_is_grille_courante). Un appel note sous une grille anterieure
@@ -24,6 +24,12 @@
 # liste ne se comparent pas, et la coordinatrice n'a pas a savoir laquelle a
 # produit quelle ligne. Apres une retouche du prompt, les listes se vident donc
 # jusqu'a la passe suivante -- c'est voulu.
+#
+# LES CRITERES SONT RAPPELES EN TETE DE CHAQUE ONGLET, pas dans un onglet a
+# part : la coordinatrice lit les colonnes C1 a C6 avec leur definition sous
+# les yeux (retour du 2026-12-01). Les tableaux reprennent les colonnes
+# d'information du 111 -- famille, statut, duree, decomptes, accord -- a
+# l'exception des cinq compteurs d'appels passes et recus de la session.
 #
 # PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
 # remplace. Toujours filtre sur l'accord d'enregistrement par construction --
@@ -48,7 +54,6 @@ tabs:
   - A ameliorer
   - Excellents
   - Mis a part
-  - Criteres
 
 filters:
   - slug: accompagnante
@@ -77,7 +82,7 @@ cards:
   - name: Qualite · Appels a ameliorer
     tab: A ameliorer
     display: table
-    row: 0
+    row: 4
     col: 0
     size_x: 24
     size_y: 16
@@ -95,6 +100,10 @@ cards:
           supporter_name                as "Accompagnante",
           cohort_name                   as "Cohorte",
           call_session                  as "Session",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          round(max_duration / 60)      as "Durée (min)",
+          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
@@ -103,8 +112,15 @@ cards:
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
           segmentation_origine_pm       as "Origine de la mission",
+          iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
+          segmentation_pm_precedente    as "Mission à l'appel précédent",
           segmentation_manques          as "Manques",
           segmentation_verbatim_cle     as "Verbatim",
+          segmentation_nb_q_ouvertes    as "Questions ouvertes",
+          segmentation_nb_q_fermees     as "Questions fermées",
+          segmentation_nb_reformulations as "Reformulations",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
           segmentation_nb_enregistrements as "Enregistrements",
           asset_url                     as "Écoute",
@@ -122,7 +138,7 @@ cards:
   - name: Qualite · Appels excellents
     tab: Excellents
     display: table
-    row: 0
+    row: 4
     col: 0
     size_x: 24
     size_y: 16
@@ -140,6 +156,10 @@ cards:
           supporter_name                as "Accompagnante",
           cohort_name                   as "Cohorte",
           call_session                  as "Session",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          round(max_duration / 60)      as "Durée (min)",
+          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
@@ -148,8 +168,15 @@ cards:
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
           segmentation_origine_pm       as "Origine de la mission",
+          iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
+          segmentation_pm_precedente    as "Mission à l'appel précédent",
           segmentation_points_forts     as "Points forts",
           segmentation_verbatim_cle     as "Verbatim",
+          segmentation_nb_q_ouvertes    as "Questions ouvertes",
+          segmentation_nb_q_fermees     as "Questions fermées",
+          segmentation_nb_reformulations as "Reformulations",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
           segmentation_nb_enregistrements as "Enregistrements",
           asset_url                     as "Écoute",
@@ -167,7 +194,7 @@ cards:
   - name: Qualite · Appels mis a part
     tab: Mis a part
     display: table
-    row: 0
+    row: 4
     col: 0
     size_x: 24
     size_y: 16
@@ -186,6 +213,10 @@ cards:
           supporter_name                as "Accompagnante",
           cohort_name                   as "Cohorte",
           call_session                  as "Session",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          round(max_duration / 60)      as "Durée (min)",
+          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
@@ -194,9 +225,15 @@ cards:
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
           segmentation_origine_pm       as "Origine de la mission",
-          segmentation_flag             as "Motif",
+          iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
+          segmentation_pm_precedente    as "Mission à l'appel précédent",
           segmentation_manques          as "Manques",
           segmentation_verbatim_cle     as "Verbatim",
+          segmentation_nb_q_ouvertes    as "Questions ouvertes",
+          segmentation_nb_q_fermees     as "Questions fermées",
+          segmentation_nb_reformulations as "Reformulations",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
           segmentation_nb_enregistrements as "Enregistrements",
           asset_url                     as "Écoute",
@@ -211,23 +248,53 @@ cards:
         [[and {{origine_pm}}]]
       order by segmentation_flag, date_call_started desc
 
-  - name: Texte criteres
-    tab: Criteres
+  - name: Texte criteres 1
+    tab: A ameliorer
     display: text
     row: 0
     col: 0
-    size_x: 16
-    size_y: 9
+    size_x: 24
+    size_y: 4
     text: |
-      **Chaque critère est noté 0, 1 ou 2. Le score est la part du maximum atteinte.**
+      **Critères notés 0, 1 ou 2 — le score est la part du maximum atteinte.**
+      **C1** ouverture : le cadre au premier appel, puis le retour sur la mission précédente ·
+      **C2** pratiques creusées : le parent décrit ce qu'il fait, l'accompagnante relance ·
+      **C3** reformulation explicite de ce que dit le parent ·
+      **C4** valorisation de ce que le parent fait, et pourquoi c'est utile ·
+      **C5** rythme : elle prend son temps avant de parler d'action ·
+      **C6** co-construction de la mission, non notée quand l'absence de mission est adaptée.
+      **Origine de la mission** : *parent*, *accompagnante* ou *aucune_PM*. Un appel sans accord d'enregistrement n'est jamais noté.
 
-      - **C1 — Ouverture** : au tout premier appel, le cadre (1 an, 4 appels, SMS, livres, « ça vous convient ? ») ; aux appels suivants, le retour sur la petite mission précédente.
-      - **C2 — Pratiques creusées** : le parent décrit concrètement ce qu'il fait, l'accompagnante relance.
-      - **C3 — Reformulation** : elle redit explicitement ce que le parent a expliqué.
-      - **C4 — Valorisation** : elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile.
-      - **C5 — Rythme** : elle prend son temps avant de parler d'action.
-      - **C6 — Co-construction de la mission** : non noté quand l'absence de mission est adaptée.
+  - name: Texte criteres 2
+    tab: Excellents
+    display: text
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Critères notés 0, 1 ou 2 — le score est la part du maximum atteinte.**
+      **C1** ouverture : le cadre au premier appel, puis le retour sur la mission précédente ·
+      **C2** pratiques creusées : le parent décrit ce qu'il fait, l'accompagnante relance ·
+      **C3** reformulation explicite de ce que dit le parent ·
+      **C4** valorisation de ce que le parent fait, et pourquoi c'est utile ·
+      **C5** rythme : elle prend son temps avant de parler d'action ·
+      **C6** co-construction de la mission, non notée quand l'absence de mission est adaptée.
+      **Origine de la mission** : *parent*, *accompagnante* ou *aucune_PM*. Un appel sans accord d'enregistrement n'est jamais noté.
 
-      **Origine de la mission** : *parent* si l'idée vient de lui, *accompagnante* si c'est elle qui l'apporte, *aucune_PM* s'il n'y en a pas.
-
-      Un appel sans accord d'enregistrement n'est jamais noté.
+  - name: Texte criteres 3
+    tab: Mis a part
+    display: text
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Critères notés 0, 1 ou 2 — le score est la part du maximum atteinte.**
+      **C1** ouverture : le cadre au premier appel, puis le retour sur la mission précédente ·
+      **C2** pratiques creusées : le parent décrit ce qu'il fait, l'accompagnante relance ·
+      **C3** reformulation explicite de ce que dit le parent ·
+      **C4** valorisation de ce que le parent fait, et pourquoi c'est utile ·
+      **C5** rythme : elle prend son temps avant de parler d'action ·
+      **C6** co-construction de la mission, non notée quand l'absence de mission est adaptée.
+      **Origine de la mission** : *parent*, *accompagnante* ou *aucune_PM*. Un appel sans accord d'enregistrement n'est jamais noté.
