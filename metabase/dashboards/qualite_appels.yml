@@ -18,6 +18,13 @@
 # - Les points forts dans les excellents, les manques dans les a ameliorer : le
 #   pendant l'un de l'autre, jamais les deux dans le meme tableau.
 #
+# SEULES LES NOTES DE LA GRILLE EN VIGUEUR SONT AFFICHEES
+# (segmentation_is_grille_courante). Un appel note sous une grille anterieure
+# disparait des listes tant qu'il n'est pas renote : deux grilles dans une meme
+# liste ne se comparent pas, et la coordinatrice n'a pas a savoir laquelle a
+# produit quelle ligne. Apres une retouche du prompt, les listes se vident donc
+# jusqu'a la passe suivante -- c'est voulu.
+#
 # PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
 # remplace. Toujours filtre sur l'accord d'enregistrement par construction --
 # sans accord le flag vaut SANS_ACCORD et n'entre dans aucune liste.
@@ -30,7 +37,8 @@ name: Qualité des appels
 description: >
   Les appels notés par la grille qualité : ceux à retravailler, ceux qui servent
   d'exemple, et ceux mis à part. Une note isolée est à plus ou moins un point :
-  écouter l'appel avant d'en parler à une accompagnante.
+  écouter l'appel avant d'en parler à une accompagnante. Seuls les appels notés
+  avec la grille en vigueur sont affichés.
   Spec : metabase/dashboards/qualite_appels.yml
 
 collection: Claude/Qualite des appels
@@ -103,6 +111,7 @@ cards:
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag = 'A_AMELIORER'
+        and segmentation_is_grille_courante
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]
@@ -147,6 +156,7 @@ cards:
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag = 'EXCELLENT'
+        and segmentation_is_grille_courante
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]
@@ -193,6 +203,7 @@ cards:
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag in ('INCOMPLET', 'PRATIQUES_AVANCEES')
+        and segmentation_is_grille_courante
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]

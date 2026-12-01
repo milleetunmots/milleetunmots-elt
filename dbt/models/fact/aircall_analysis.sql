@@ -249,6 +249,18 @@ select
     -- (absence de petite mission adaptee). C'est lui qu'il faut trier et
     -- moyenner, pas segmentation_score, qui n'a plus un denominateur unique.
     seg.score_pct           as segmentation_score_pct,
+    -- La note vient-elle de la grille en vigueur ? La grille en vigueur est
+    -- celle de la derniere note ecrite par le modele : pas d'empreinte en dur a
+    -- changer a chaque retouche du prompt. Le dashboard qualite ne montre que
+    -- ces lignes, pour ne jamais meler deux grilles dans une meme liste.
+    seg.prompt_hash         as segmentation_prompt_hash,
+    coalesce(seg.prompt_hash = (
+        select prompt_hash
+        from {{ source('fact_anonymised', 'aircall_segmentation') }}
+        where origine_note = 'llm'
+        order by date_traite desc
+        limit 1
+    ), false)               as segmentation_is_grille_courante,
     case when seg.id_appel is not null then 1 else 0 end as has_segmentation,
 
     row_number() over (partition by final.family_id, final.call_session order by ac.date_started) as call_number

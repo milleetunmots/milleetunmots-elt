@@ -276,7 +276,7 @@ def creer_table(conn):
 def fetch_todo(conn, limit=None, sessions=None, duree_mini=DUREE_MINI,
                densite_mini=DENSITE_MINI, only_notes=False, force=False,
                alea=False, graine=None, un_par_session=True, depuis=None,
-               regrille=None):
+               regrille=None, flags_actuels=None, grille=None):
     """
     Les appels notables et pas encore notes.
 
@@ -337,7 +337,25 @@ def fetch_todo(conn, limit=None, sessions=None, duree_mini=DUREE_MINI,
         conditions.append("family_id is not null")
 
     apres_coup = []
-    if only_notes:
+    if flags_actuels:
+        # Ne renoter que les appels que le dashboard qualite affiche deja :
+        # ceux dont la note en vigueur -- la plus recente sous une AUTRE grille,
+        # manuelle ou non -- porte l'un de ces flags. Les notes manuelles sont
+        # comprises : laisser cohabiter deux grilles dans une meme liste de
+        # travail la rendrait illisible, et la ligne manuelle reste dans la
+        # table, qui est en ajout seul.
+        liste = ", ".join("'%s'" % f.replace("'", "") for f in flags_actuels)
+        apres_coup.append(f"""call_id in (
+            select id_appel from (
+                select id_appel, flag from {TARGET_TABLE}
+                where coalesce(prompt_hash, 'manuel') <> '{grille}'
+                qualify row_number() over (partition by id_appel
+                                           order by date_traite desc) = 1)
+            where flag in ({liste}))""")
+        apres_coup.append(
+            f"call_id not in (select id_appel from {TARGET_TABLE}"
+            f" where prompt_hash = '{grille}')")
+    elif only_notes:
         apres_coup.append(f"call_id in (select id_appel from {SEED_TABLE})")
         if not force:
             apres_coup.append(
@@ -1404,6 +1422,11 @@ def main():
                     help="profondeur de reflexion, premier levier de cout (defaut high)")
     ap.add_argument("--depuis", metavar="MOIS|AAAA-MM-JJ",
                     help="ne garder que les appels depuis N mois, ou depuis une date")
+    ap.add_argument("--flags", metavar="LISTE",
+                    help="ne renoter que les appels dont la note en vigueur "
+                         "porte l'un de ces flags, ex. A_AMELIORER,EXCELLENT "
+                         "(ce qu'affiche le dashboard qualite) ; notes "
+                         "manuelles comprises")
     ap.add_argument("--regrille", action="store_true",
                     help="renoter aussi les appels deja notes sous une autre "
                          "version de la grille (les notes manuelles restent)")
@@ -1483,7 +1506,10 @@ def main():
                                alea=args.random, graine=args.seed,
                                un_par_session=not args.tous_les_appels,
                                depuis=args.depuis,
-                               regrille=empreinte if args.regrille else None)
+                               regrille=empreinte if args.regrille else None,
+                               flags_actuels=([f.strip() for f in args.flags.split(",")]
+                                              if args.flags else None),
+                               grille=empreinte)
     if todo.empty:
         print("Rien a noter : tous les appels notables ont deja une note.")
         conn.close()
