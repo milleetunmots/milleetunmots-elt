@@ -38,6 +38,13 @@
 # la liste etait presque vide ; triee par score croissant, elle met en tete ce
 # qu'il y a de plus utile a ecouter, quel que soit le flag.
 #
+# L'ORDRE DES COLONNES SUIT L'USAGE : ce qui decide d'ecouter l'appel d'abord
+# (score, criteres en couleur, manques ou points forts, verbatim, lien
+# d'ecoute), le contexte ensuite. Les criteres portent un code couleur -- rouge
+# a 0, vert a 2 -- et le score un degrade autour de 50 %. L'accompagnante est
+# affichee sans le domaine de son adresse : l'adresse entiere s'affichait en
+# lien et mangeait la largeur. Le filtre, lui, porte toujours sur l'adresse.
+#
 # PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
 # remplace. Toujours filtre sur l'accord d'enregistrement par construction --
 # sans accord le flag vaut SANS_ACCORD et n'entre dans aucune liste.
@@ -97,40 +104,81 @@ cards:
     description: >
       Appels aux flags « à améliorer » et « moyen », du score le plus bas au
       plus haut : commencer par le haut de la liste. La colonne Flag distingue
-      les deux, la colonne Manques dit quoi écouter.
+      les deux, la colonne Manques dit quoi écouter. Rouge : critère à 0 ;
+      vert : critère à 2.
     visualization:
       card.title: Appels à améliorer
       table.pivot: false
+      column_settings:
+        '["name","Écoute"]':
+          view_as: link
+          link_text: Écouter
+        '["name","Score (%)"]':
+          suffix: " %"
+        '["name","Manques"]':
+          text_wrapping: true
+        '["name","Verbatim"]':
+          text_wrapping: true
+        '["name","Date"]':
+          date_style: "D MMMM YYYY"
+          date_abbreviate: true
+      table.column_formatting:
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 0
+          color: "#ED6E6E"
+          highlight_row: false
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 2
+          color: "#88BF4D"
+          highlight_row: false
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(136, 191, 77, 0)", "rgba(136, 191, 77, 0.65)"]
+          min_type: custom
+          min_value: 50
+          max_type: custom
+          max_value: 100
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(237, 110, 110, 0.65)", "rgba(237, 110, 110, 0)"]
+          min_type: custom
+          min_value: 0
+          max_type: custom
+          max_value: 50
     sql: |
       select
           date_call_started             as "Date",
-          supporter_name                as "Accompagnante",
-          cohort_name                   as "Cohorte",
+          split_part(supporter_name, '@', 1) as "Accompagnante",
           call_session                  as "Session",
-          family_id                     as "Famille",
-          call_status                   as "Statut de l'appel",
-          round(max_duration / 60)      as "Durée (min)",
-          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
+          segmentation_flag             as "Flag",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
           segmentation_c3               as "C3",
           segmentation_c4               as "C4",
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
+          replace(segmentation_manques, '|', ' · ') as "Manques",
+          segmentation_verbatim_cle     as "Verbatim",
+          asset_url                     as "Écoute",
           segmentation_origine_pm       as "Origine de la mission",
           iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
           segmentation_pm_precedente    as "Mission à l'appel précédent",
-          segmentation_manques          as "Manques",
-          segmentation_verbatim_cle     as "Verbatim",
+          round(max_duration / 60)      as "Durée (min)",
           segmentation_nb_q_ouvertes    as "Questions ouvertes",
           segmentation_nb_q_fermees     as "Questions fermées",
           segmentation_nb_reformulations as "Reformulations",
-          segmentation_accord_verbatim  as "Accord d'enregistrement",
-          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
+          cohort_name                   as "Cohorte",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           segmentation_nb_enregistrements as "Enregistrements",
-          asset_url                     as "Écoute",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag in ('A_AMELIORER', 'MOYEN')
@@ -153,20 +201,56 @@ cards:
     description: >
       Appels au flag « excellent » : 75 % du score maximum ou plus, avec des
       pratiques creusées et une mission qui n'est pas dictée. Du score le plus
-      haut au plus bas. La colonne Points forts dit ce qui est réussi.
+      haut au plus bas. La colonne Points forts dit ce qui est réussi. Rouge :
+      critère à 0 ; vert : critère à 2.
     visualization:
       card.title: Appels excellents
       table.pivot: false
+      column_settings:
+        '["name","Écoute"]':
+          view_as: link
+          link_text: Écouter
+        '["name","Score (%)"]':
+          suffix: " %"
+        '["name","Points forts"]':
+          text_wrapping: true
+        '["name","Verbatim"]':
+          text_wrapping: true
+        '["name","Date"]':
+          date_style: "D MMMM YYYY"
+          date_abbreviate: true
+      table.column_formatting:
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 0
+          color: "#ED6E6E"
+          highlight_row: false
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 2
+          color: "#88BF4D"
+          highlight_row: false
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(136, 191, 77, 0)", "rgba(136, 191, 77, 0.65)"]
+          min_type: custom
+          min_value: 50
+          max_type: custom
+          max_value: 100
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(237, 110, 110, 0.65)", "rgba(237, 110, 110, 0)"]
+          min_type: custom
+          min_value: 0
+          max_type: custom
+          max_value: 50
     sql: |
       select
           date_call_started             as "Date",
-          supporter_name                as "Accompagnante",
-          cohort_name                   as "Cohorte",
+          split_part(supporter_name, '@', 1) as "Accompagnante",
           call_session                  as "Session",
-          family_id                     as "Famille",
-          call_status                   as "Statut de l'appel",
-          round(max_duration / 60)      as "Durée (min)",
-          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
@@ -174,19 +258,23 @@ cards:
           segmentation_c4               as "C4",
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
+          replace(segmentation_points_forts, '|', ' · ') as "Points forts",
+          segmentation_verbatim_cle     as "Verbatim",
+          asset_url                     as "Écoute",
           segmentation_origine_pm       as "Origine de la mission",
           iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
           segmentation_pm_precedente    as "Mission à l'appel précédent",
-          segmentation_points_forts     as "Points forts",
-          segmentation_verbatim_cle     as "Verbatim",
+          round(max_duration / 60)      as "Durée (min)",
           segmentation_nb_q_ouvertes    as "Questions ouvertes",
           segmentation_nb_q_fermees     as "Questions fermées",
           segmentation_nb_reformulations as "Reformulations",
-          segmentation_accord_verbatim  as "Accord d'enregistrement",
-          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
+          cohort_name                   as "Cohorte",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           segmentation_nb_enregistrements as "Enregistrements",
-          asset_url                     as "Écoute",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag = 'EXCELLENT'
@@ -214,36 +302,76 @@ cards:
     visualization:
       card.title: Appels mis à part
       table.pivot: false
+      column_settings:
+        '["name","Écoute"]':
+          view_as: link
+          link_text: Écouter
+        '["name","Score (%)"]':
+          suffix: " %"
+        '["name","Manques"]':
+          text_wrapping: true
+        '["name","Verbatim"]':
+          text_wrapping: true
+        '["name","Date"]':
+          date_style: "D MMMM YYYY"
+          date_abbreviate: true
+      table.column_formatting:
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 0
+          color: "#ED6E6E"
+          highlight_row: false
+        - columns: ["C1", "C2", "C3", "C4", "C5", "C6"]
+          type: single
+          operator: "="
+          value: 2
+          color: "#88BF4D"
+          highlight_row: false
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(136, 191, 77, 0)", "rgba(136, 191, 77, 0.65)"]
+          min_type: custom
+          min_value: 50
+          max_type: custom
+          max_value: 100
+        - columns: ["Score (%)"]
+          type: range
+          colors: ["rgba(237, 110, 110, 0.65)", "rgba(237, 110, 110, 0)"]
+          min_type: custom
+          min_value: 0
+          max_type: custom
+          max_value: 50
     sql: |
       select
           date_call_started             as "Date",
-          supporter_name                as "Accompagnante",
-          cohort_name                   as "Cohorte",
+          split_part(supporter_name, '@', 1) as "Accompagnante",
           call_session                  as "Session",
-          family_id                     as "Famille",
-          call_status                   as "Statut de l'appel",
-          round(max_duration / 60)      as "Durée (min)",
-          segmentation_flag             as "Flag",
           segmentation_score_pct        as "Score (%)",
+          segmentation_flag             as "Flag",
           segmentation_c1               as "C1",
           segmentation_c2               as "C2",
           segmentation_c3               as "C3",
           segmentation_c4               as "C4",
           segmentation_c5               as "C5",
           segmentation_c6               as "C6",
+          replace(segmentation_manques, '|', ' · ') as "Manques",
+          segmentation_verbatim_cle     as "Verbatim",
+          asset_url                     as "Écoute",
           segmentation_origine_pm       as "Origine de la mission",
           iff(is_call_goals = 1, 'oui', 'non') as "Mission posée (fiche)",
           segmentation_pm_precedente    as "Mission à l'appel précédent",
-          segmentation_manques          as "Manques",
-          segmentation_verbatim_cle     as "Verbatim",
+          round(max_duration / 60)      as "Durée (min)",
           segmentation_nb_q_ouvertes    as "Questions ouvertes",
           segmentation_nb_q_fermees     as "Questions fermées",
           segmentation_nb_reformulations as "Reformulations",
-          segmentation_accord_verbatim  as "Accord d'enregistrement",
-          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           call_tags                     as "Tags",
+          cohort_name                   as "Cohorte",
+          family_id                     as "Famille",
+          call_status                   as "Statut de l'appel",
+          iff(segmentation_appel_complet, 'oui', 'non') as "Appel complet",
           segmentation_nb_enregistrements as "Enregistrements",
-          asset_url                     as "Écoute",
+          segmentation_accord_verbatim  as "Accord d'enregistrement",
           call_id                       as "Appel"
       from fact.aircall_analysis
       where segmentation_flag in ('INCOMPLET', 'PRATIQUES_AVANCEES')
