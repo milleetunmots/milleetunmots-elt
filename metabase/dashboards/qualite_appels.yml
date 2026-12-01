@@ -25,9 +25,9 @@
 # produit quelle ligne. Apres une retouche du prompt, les listes se vident donc
 # jusqu'a la passe suivante -- c'est voulu.
 #
-# LES CRITERES SONT RAPPELES EN TETE DE CHAQUE ONGLET, en deux listes a puces
-# cote a cote -- un paragraphe d'un seul tenant etait illisible --, pas dans un
-# onglet a part : la coordinatrice lit les colonnes C1 a C6 avec leur definition sous
+# LES CRITERES SONT RAPPELES EN TETE DE CHAQUE ONGLET, une vignette par critere
+# alignees sur une ligne, sous une legende des notes -- un paragraphe puis deux
+# listes a puces ont ete juges illisibles --, pas dans un onglet a part : la coordinatrice lit les colonnes C1 a C6 avec leur definition sous
 # les yeux (retour du 2026-12-01). Les tableaux reprennent les colonnes
 # d'information du 111 -- famille, statut, duree, decomptes, accord -- a
 # l'exception des cinq compteurs d'appels passes et recus de la session.
@@ -383,86 +383,245 @@ cards:
         [[and {{origine_pm}}]]
       order by segmentation_flag, date_call_started desc
 
-  - name: Texte criteres 1 gauche
+  - name: Legende 1
+    tab: A ameliorer
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
+
+  - name: Critere 1.1
     tab: A ameliorer
     display: text
-    row: 0
+    row: 1
     col: 0
-    size_x: 12
-    size_y: 4
+    size_x: 4
+    size_y: 3
     text: |
-      **Critères, notés 0, 1 ou 2**
+      **C1 · Ouverture**
 
-      - **C1 · Ouverture** — le cadre au premier appel, puis le retour sur la mission précédente
-      - **C2 · Pratiques creusées** — le parent décrit ce qu'il fait, l'accompagnante relance
-      - **C3 · Reformulation** — elle redit ce que le parent a expliqué
+      Le cadre au premier appel, puis le retour sur la mission précédente
 
-  - name: Texte criteres 1 droite
+  - name: Critere 1.2
     tab: A ameliorer
     display: text
-    row: 0
-    col: 12
-    size_x: 12
-    size_y: 4
+    row: 1
+    col: 4
+    size_x: 4
+    size_y: 3
     text: |
-      **Score = part du maximum atteinte**
+      **C2 · Pratiques creusées**
 
-      - **C4 · Valorisation** — elle nomme ce que le parent fait de bien, et pourquoi c'est utile
-      - **C5 · Rythme** — elle prend son temps avant de parler d'action
-      - **C6 · Co-construction** — non notée si l'absence de mission est adaptée
+      Le parent décrit ce qu'il fait, l'accompagnante relance
 
-  - name: Texte criteres 2 gauche
-    tab: Excellents
+  - name: Critere 1.3
+    tab: A ameliorer
     display: text
+    row: 1
+    col: 8
+    size_x: 4
+    size_y: 3
+    text: |
+      **C3 · Reformulation**
+
+      Elle redit ce que le parent a expliqué
+
+  - name: Critere 1.4
+    tab: A ameliorer
+    display: text
+    row: 1
+    col: 12
+    size_x: 4
+    size_y: 3
+    text: |
+      **C4 · Valorisation**
+
+      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+
+  - name: Critere 1.5
+    tab: A ameliorer
+    display: text
+    row: 1
+    col: 16
+    size_x: 4
+    size_y: 3
+    text: |
+      **C5 · Rythme**
+
+      Elle prend son temps avant de parler d'action
+
+  - name: Critere 1.6
+    tab: A ameliorer
+    display: text
+    row: 1
+    col: 20
+    size_x: 4
+    size_y: 3
+    text: |
+      **C6 · Co-construction**
+
+      La mission vient du parent. Vide si l'absence de mission est adaptée
+
+  - name: Legende 2
+    tab: Excellents
+    display: heading
     row: 0
     col: 0
-    size_x: 12
-    size_y: 4
-    text: |
-      **Critères, notés 0, 1 ou 2**
+    size_x: 24
+    size_y: 1
+    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
 
-      - **C1 · Ouverture** — le cadre au premier appel, puis le retour sur la mission précédente
-      - **C2 · Pratiques creusées** — le parent décrit ce qu'il fait, l'accompagnante relance
-      - **C3 · Reformulation** — elle redit ce que le parent a expliqué
-
-  - name: Texte criteres 2 droite
+  - name: Critere 2.1
     tab: Excellents
     display: text
-    row: 0
-    col: 12
-    size_x: 12
-    size_y: 4
+    row: 1
+    col: 0
+    size_x: 4
+    size_y: 3
     text: |
-      **Score = part du maximum atteinte**
+      **C1 · Ouverture**
 
-      - **C4 · Valorisation** — elle nomme ce que le parent fait de bien, et pourquoi c'est utile
-      - **C5 · Rythme** — elle prend son temps avant de parler d'action
-      - **C6 · Co-construction** — non notée si l'absence de mission est adaptée
+      Le cadre au premier appel, puis le retour sur la mission précédente
 
-  - name: Texte criteres 3 gauche
-    tab: Mis a part
+  - name: Critere 2.2
+    tab: Excellents
     display: text
+    row: 1
+    col: 4
+    size_x: 4
+    size_y: 3
+    text: |
+      **C2 · Pratiques creusées**
+
+      Le parent décrit ce qu'il fait, l'accompagnante relance
+
+  - name: Critere 2.3
+    tab: Excellents
+    display: text
+    row: 1
+    col: 8
+    size_x: 4
+    size_y: 3
+    text: |
+      **C3 · Reformulation**
+
+      Elle redit ce que le parent a expliqué
+
+  - name: Critere 2.4
+    tab: Excellents
+    display: text
+    row: 1
+    col: 12
+    size_x: 4
+    size_y: 3
+    text: |
+      **C4 · Valorisation**
+
+      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+
+  - name: Critere 2.5
+    tab: Excellents
+    display: text
+    row: 1
+    col: 16
+    size_x: 4
+    size_y: 3
+    text: |
+      **C5 · Rythme**
+
+      Elle prend son temps avant de parler d'action
+
+  - name: Critere 2.6
+    tab: Excellents
+    display: text
+    row: 1
+    col: 20
+    size_x: 4
+    size_y: 3
+    text: |
+      **C6 · Co-construction**
+
+      La mission vient du parent. Vide si l'absence de mission est adaptée
+
+  - name: Legende 3
+    tab: Mis a part
+    display: heading
     row: 0
     col: 0
-    size_x: 12
-    size_y: 4
-    text: |
-      **Critères, notés 0, 1 ou 2**
+    size_x: 24
+    size_y: 1
+    text: "Chaque critère est noté 0, 1 ou 2 · rouge = 0, vert = 2 · score = part du maximum"
 
-      - **C1 · Ouverture** — le cadre au premier appel, puis le retour sur la mission précédente
-      - **C2 · Pratiques creusées** — le parent décrit ce qu'il fait, l'accompagnante relance
-      - **C3 · Reformulation** — elle redit ce que le parent a expliqué
-
-  - name: Texte criteres 3 droite
+  - name: Critere 3.1
     tab: Mis a part
     display: text
-    row: 0
-    col: 12
-    size_x: 12
-    size_y: 4
+    row: 1
+    col: 0
+    size_x: 4
+    size_y: 3
     text: |
-      **Score = part du maximum atteinte**
+      **C1 · Ouverture**
 
-      - **C4 · Valorisation** — elle nomme ce que le parent fait de bien, et pourquoi c'est utile
-      - **C5 · Rythme** — elle prend son temps avant de parler d'action
-      - **C6 · Co-construction** — non notée si l'absence de mission est adaptée
+      Le cadre au premier appel, puis le retour sur la mission précédente
+
+  - name: Critere 3.2
+    tab: Mis a part
+    display: text
+    row: 1
+    col: 4
+    size_x: 4
+    size_y: 3
+    text: |
+      **C2 · Pratiques creusées**
+
+      Le parent décrit ce qu'il fait, l'accompagnante relance
+
+  - name: Critere 3.3
+    tab: Mis a part
+    display: text
+    row: 1
+    col: 8
+    size_x: 4
+    size_y: 3
+    text: |
+      **C3 · Reformulation**
+
+      Elle redit ce que le parent a expliqué
+
+  - name: Critere 3.4
+    tab: Mis a part
+    display: text
+    row: 1
+    col: 12
+    size_x: 4
+    size_y: 3
+    text: |
+      **C4 · Valorisation**
+
+      Elle nomme ce que le parent fait de bien, et dit pourquoi c'est utile
+
+  - name: Critere 3.5
+    tab: Mis a part
+    display: text
+    row: 1
+    col: 16
+    size_x: 4
+    size_y: 3
+    text: |
+      **C5 · Rythme**
+
+      Elle prend son temps avant de parler d'action
+
+  - name: Critere 3.6
+    tab: Mis a part
+    display: text
+    row: 1
+    col: 20
+    size_x: 4
+    size_y: 3
+    text: |
+      **C6 · Co-construction**
+
+      La mission vient du parent. Vide si l'absence de mission est adaptée
