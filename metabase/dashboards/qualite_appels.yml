@@ -97,7 +97,7 @@ cards:
   - name: Qualite · Appels a ameliorer
     tab: A ameliorer
     display: table
-    row: 4
+    row: 5
     col: 0
     size_x: 24
     size_y: 16
@@ -194,7 +194,7 @@ cards:
   - name: Qualite · Appels excellents
     tab: Excellents
     display: table
-    row: 4
+    row: 5
     col: 0
     size_x: 24
     size_y: 16
@@ -290,7 +290,7 @@ cards:
   - name: Qualite · Appels mis a part
     tab: Mis a part
     display: table
-    row: 4
+    row: 5
     col: 0
     size_x: 24
     size_y: 16
@@ -399,11 +399,11 @@ cards:
     row: 1
     col: 0
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C1 · Ouverture**
 
-      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
+      Cadre posé, puis suivi de la mission précédente
 
   - name: Critere 1.2
     tab: A ameliorer
@@ -411,11 +411,11 @@ cards:
     row: 1
     col: 4
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C2 · Pratiques**
 
-      Exploration de ce que le parent fait avec l'enfant, et relances
+      Pratiques du parent explorées
 
   - name: Critere 1.3
     tab: A ameliorer
@@ -423,11 +423,11 @@ cards:
     row: 1
     col: 8
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C3 · Reformulation**
 
-      Reprise explicite des propos du parent
+      Propos du parent repris
 
   - name: Critere 1.4
     tab: A ameliorer
@@ -435,11 +435,11 @@ cards:
     row: 1
     col: 12
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C4 · Valorisation**
 
-      Mise en avant des pratiques du parent et de leur utilité
+      Pratiques du parent valorisées
 
   - name: Critere 1.5
     tab: A ameliorer
@@ -447,11 +447,11 @@ cards:
     row: 1
     col: 16
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C5 · Rythme**
 
-      Temps d'échange avant les propositions d'action
+      Temps laissé avant l'action
 
   - name: Critere 1.6
     tab: A ameliorer
@@ -459,11 +459,11 @@ cards:
     row: 1
     col: 20
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C6 · Mission**
 
-      Place du parent dans le choix de la mission. Non notée sans mission
+      Idée venue du parent. Vide sans mission
 
   - name: Legende 2
     tab: Excellents
@@ -480,11 +480,11 @@ cards:
     row: 1
     col: 0
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C1 · Ouverture**
 
-      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
+      Cadre posé, puis suivi de la mission précédente
 
   - name: Critere 2.2
     tab: Excellents
@@ -492,11 +492,11 @@ cards:
     row: 1
     col: 4
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C2 · Pratiques**
 
-      Exploration de ce que le parent fait avec l'enfant, et relances
+      Pratiques du parent explorées
 
   - name: Critere 2.3
     tab: Excellents
@@ -504,11 +504,11 @@ cards:
     row: 1
     col: 8
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C3 · Reformulation**
 
-      Reprise explicite des propos du parent
+      Propos du parent repris
 
   - name: Critere 2.4
     tab: Excellents
@@ -516,11 +516,11 @@ cards:
     row: 1
     col: 12
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C4 · Valorisation**
 
-      Mise en avant des pratiques du parent et de leur utilité
+      Pratiques du parent valorisées
 
   - name: Critere 2.5
     tab: Excellents
@@ -528,11 +528,11 @@ cards:
     row: 1
     col: 16
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C5 · Rythme**
 
-      Temps d'échange avant les propositions d'action
+      Temps laissé avant l'action
 
   - name: Critere 2.6
     tab: Excellents
@@ -540,11 +540,11 @@ cards:
     row: 1
     col: 20
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C6 · Mission**
 
-      Place du parent dans le choix de la mission. Non notée sans mission
+      Idée venue du parent. Vide sans mission
 
   - name: Legende 3
     tab: Mis a part
@@ -561,11 +561,11 @@ cards:
     row: 1
     col: 0
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C1 · Ouverture**
 
-      Présentation du cadre au premier appel, retour sur la mission précédente ensuite
+      Cadre posé, puis suivi de la mission précédente
 
   - name: Critere 3.2
     tab: Mis a part
@@ -573,11 +573,11 @@ cards:
     row: 1
     col: 4
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C2 · Pratiques**
 
-      Exploration de ce que le parent fait avec l'enfant, et relances
+      Pratiques du parent explorées
 
   - name: Critere 3.3
     tab: Mis a part
@@ -585,11 +585,11 @@ cards:
     row: 1
     col: 8
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C3 · Reformulation**
 
-      Reprise explicite des propos du parent
+      Propos du parent repris
 
   - name: Critere 3.4
     tab: Mis a part
@@ -597,11 +597,11 @@ cards:
     row: 1
     col: 12
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C4 · Valorisation**
 
-      Mise en avant des pratiques du parent et de leur utilité
+      Pratiques du parent valorisées
 
   - name: Critere 3.5
     tab: Mis a part
@@ -609,11 +609,11 @@ cards:
     row: 1
     col: 16
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C5 · Rythme**
 
-      Temps d'échange avant les propositions d'action
+      Temps laissé avant l'action
 
   - name: Critere 3.6
     tab: Mis a part
@@ -621,8 +621,8 @@ cards:
     row: 1
     col: 20
     size_x: 4
-    size_y: 3
+    size_y: 4
     text: |
       **C6 · Mission**
 
-      Place du parent dans le choix de la mission. Non notée sans mission
+      Idée venue du parent. Vide sans mission
