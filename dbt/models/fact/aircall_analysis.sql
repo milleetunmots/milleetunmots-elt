@@ -230,7 +230,9 @@ select
     seg.nb_q_fermees        as segmentation_nb_q_fermees,
     seg.nb_reformulations   as segmentation_nb_reformulations,
     seg.origine_pm          as segmentation_origine_pm,
-    seg.manques             as segmentation_manques,
+    -- Libelles en clair : le jargon de la grille est traduit a l'affichage
+    -- (macro clarifier_libelles), separateur « · » au lieu de « | ».
+    {{ clarifier_libelles('seg.manques') }} as segmentation_manques,
     seg.verbatim_cle        as segmentation_verbatim_cle,
     seg.origine_note        as segmentation_origine_note,
     seg.modele              as segmentation_modele,
@@ -240,7 +242,7 @@ select
     -- familles a pratiques avancees (flag PRATIQUES_AVANCEES, criteres NULL) ;
     -- appel_complet = false donne le flag INCOMPLET ; nb_enregistrements > 1
     -- quand l'entretien a ete recolle a partir de plusieurs appels du meme jour.
-    seg.points_forts        as segmentation_points_forts,
+    {{ clarifier_libelles('seg.points_forts') }} as segmentation_points_forts,
     seg.type_appel          as segmentation_type_appel,
     seg.appel_complet       as segmentation_appel_complet,
     seg.nb_enregistrements  as segmentation_nb_enregistrements,
