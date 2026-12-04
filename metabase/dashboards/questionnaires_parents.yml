@@ -1,0 +1,211 @@
+# Reponses aux questionnaires des parents : quelle part des familles repond au
+# questionnaire initial et a celui de mi-parcours, au total et par departement.
+#
+# POUR QUOI. Demande du 2026-12-04 : on veut ajouter a ces questionnaires des
+# questions de pratiques parentales (frequence des ecrans...) pour une mesure
+# d'impact restituee aux partenaires a l'echelle de leur departement. Ce
+# dashboard dit combien de parents seraient susceptibles d'y repondre.
+#
+# OU VIT LA REGLE. Pas ici : dans analytics.formulaires_reponses (une ligne par
+# famille et par questionnaire recu), dont l'en-tete detaille ce que sont
+# « recu » et « repondu » pour chacun, et le piege du SMS « Comment ca se passe
+# ... » qui n'est PAS le mi-parcours. Cette spec ne fait que choisir quoi
+# montrer.
+#
+# LE DENOMINATEUR EST « L'A RECU ». Pour le mi-parcours, le recevoir c'est
+# avoir atteint le choix du module 4 : les familles desengagees avant n'y sont
+# pas, c'est voulu (demande explicite).
+#
+# LA PERIODE : envois des douze derniers mois, hors ceux de moins de 14 jours
+# qui recoivent encore leurs reponses (est_mesurable). Le questionnaire initial
+# n'existe dans l'app que depuis le 2026-03-27 ; avant, c'etait un Typeform dont
+# les reponses ne sont pas dans l'entrepot. Sa courbe commence donc en mars 2026.
+#
+# PAS DE CARTE GEOGRAPHIQUE. Le seul fond de carte qui se charge encore est par
+# region (voir l'en-tete d'accompagnantes_v2.yml) ; les partenaires raisonnent
+# par departement, d'ou le tableau colore rouge / vert.
+#
+# DEUX FILTRES DEPARTEMENT, comme sur le dashboard Mecenes : celui ou vit la
+# famille, et celui de la source d'inscription, qui est celui du partenaire.
+
+name: Réponses aux questionnaires des parents
+description: >
+  Part des familles qui répondent au questionnaire initial et à celui de
+  mi-parcours, parmi celles qui les ont reçus. Envois des douze derniers mois.
+  Spec : metabase/dashboards/questionnaires_parents.yml
+
+collection: Claude/Questionnaires parents
+database: snowflake_dw
+
+filters:
+  - slug: departement
+    display_name: Département de la famille
+    type: string/=
+    dimension: ANALYTICS.FORMULAIRES_REPONSES.DEPARTEMENT
+  - slug: departement_source
+    display_name: Département de la source
+    type: string/=
+    dimension: ANALYTICS.FORMULAIRES_REPONSES.DEPARTEMENT_SOURCE
+
+cards:
+
+  - name: Questionnaires · Taux de reponse initial
+    display: scalar
+    row: 0
+    col: 0
+    size_x: 12
+    size_y: 3
+    filters: [departement, departement_source]
+    description: >
+      Part des familles qui ont répondu au questionnaire envoyé par SMS juste
+      après l'inscription (page de l'application), parmi celles qui l'ont reçu
+      dans les douze derniers mois. Compte comme réponse une saisie faite par
+      le parent lui-même. Le questionnaire n'est dans l'application que depuis
+      le 27 mars 2026. Les envois de moins de 14 jours ne sont pas comptés.
+    visualization:
+      scalar.field: Questionnaire initial
+      card.title: Questionnaire initial
+      column_settings:
+        '["name","Questionnaire initial"]':
+          suffix: " %"
+    sql: |
+      select round(100 * count_if(a_repondu) / nullif(count(*), 0), 0) as "Questionnaire initial",
+             count(*)                                                as "Familles l'ayant reçu",
+             count_if(a_repondu)                                     as "Familles ayant répondu"
+      from analytics.formulaires_reponses
+      where formulaire = 'Initial'
+        and est_mesurable
+        and date_envoi >= dateadd(month, -12, current_date)
+        [[and {{departement}}]]
+        [[and {{departement_source}}]]
+
+  - name: Questionnaires · Taux de reponse mi-parcours
+    display: scalar
+    row: 0
+    col: 12
+    size_x: 12
+    size_y: 3
+    filters: [departement, departement_source]
+    description: >
+      Part des familles qui ont donné leur note de mi-parcours, parmi celles
+      à qui le choix du module 4 a été proposé dans les douze derniers mois :
+      c'est sur cette page que la question est posée. Les familles
+      désengagées avant le module 4 ne l'ont pas reçue et ne comptent pas.
+      Compte comme réponse une note saisie par le parent lui-même, pas une
+      note reportée par une accompagnante. Les envois de moins de 14 jours ne
+      sont pas comptés.
+    visualization:
+      scalar.field: Questionnaire mi-parcours
+      card.title: Questionnaire mi-parcours
+      column_settings:
+        '["name","Questionnaire mi-parcours"]':
+          suffix: " %"
+    sql: |
+      select round(100 * count_if(a_repondu) / nullif(count(*), 0), 0) as "Questionnaire mi-parcours",
+             count(*)                                                as "Familles l'ayant reçu",
+             count_if(a_repondu)                                     as "Familles ayant répondu"
+      from analytics.formulaires_reponses
+      where formulaire = 'Mi-parcours'
+        and est_mesurable
+        and date_envoi >= dateadd(month, -12, current_date)
+        [[and {{departement}}]]
+        [[and {{departement_source}}]]
+
+  - name: Questionnaires · Par departement
+    display: table
+    row: 3
+    col: 0
+    size_x: 12
+    size_y: 10
+    filters: [departement, departement_source]
+    description: >
+      Pour chaque département où vit la famille : combien de familles ont reçu
+      chaque questionnaire dans les douze derniers mois, et quelle part y a
+      répondu. En dessous d'une trentaine de familles, le pourcentage bouge
+      beaucoup d'un mois à l'autre. Vert au-dessus de 40 %, rouge en dessous.
+    visualization:
+      card.title: Par département
+      table.column_formatting:
+        - columns: ["% initial", "% mi-parcours"]
+          type: single
+          operator: ">="
+          value: 60
+          color: "#88BF4D"
+          highlight_row: false
+        - columns: ["% initial", "% mi-parcours"]
+          type: range
+          colors: ["rgba(136, 191, 77, 0)", "rgba(136, 191, 77, 0.65)"]
+          min_type: custom
+          min_value: 40
+          max_type: custom
+          max_value: 60
+        - columns: ["% initial", "% mi-parcours"]
+          type: range
+          colors: ["rgba(237, 110, 110, 0.65)", "rgba(237, 110, 110, 0)"]
+          min_type: custom
+          min_value: 20
+          max_type: custom
+          max_value: 40
+        - columns: ["% initial", "% mi-parcours"]
+          type: single
+          operator: "<"
+          value: 20
+          color: "#ED6E6E"
+          highlight_row: false
+    sql: |
+      select departement                                              as "Département",
+             count_if(formulaire = 'Initial')                         as "Initial reçus",
+             round(100 * count_if(formulaire = 'Initial' and a_repondu)
+                   / nullif(count_if(formulaire = 'Initial'), 0), 0)  as "% initial",
+             count_if(formulaire = 'Mi-parcours')                     as "Mi-parcours reçus",
+             round(100 * count_if(formulaire = 'Mi-parcours' and a_repondu)
+                   / nullif(count_if(formulaire = 'Mi-parcours'), 0), 0) as "% mi-parcours"
+      from analytics.formulaires_reponses
+      where est_mesurable
+        and date_envoi >= dateadd(month, -12, current_date)
+        [[and {{departement}}]]
+        [[and {{departement_source}}]]
+      group by 1
+      order by count(*) desc
+
+  - name: Questionnaires · Par mois d'envoi
+    display: line
+    row: 3
+    col: 12
+    size_x: 12
+    size_y: 10
+    filters: [departement, departement_source]
+    description: >
+      Part des familles ayant répondu, selon le mois où elles ont reçu le
+      questionnaire. Le questionnaire initial commence en mars 2026, date de
+      son arrivée dans l'application. Les envois de moins de 14 jours ne sont
+      pas comptés.
+    visualization:
+      card.title: Par mois d'envoi
+      graph.dimensions: [Mois]
+      graph.metrics: [Initial, Mi-parcours]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de familles ayant répondu"
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.y_axis.auto_range: false
+      graph.show_values: true
+      series_settings:
+        Initial:
+          color: "#509EE3"
+        Mi-parcours:
+          color: "#88BF4D"
+    sql: |
+      select mois_envoi                                                 as "Mois",
+             round(100 * count_if(formulaire = 'Initial' and a_repondu)
+                   / nullif(count_if(formulaire = 'Initial'), 0), 0)    as "Initial",
+             round(100 * count_if(formulaire = 'Mi-parcours' and a_repondu)
+                   / nullif(count_if(formulaire = 'Mi-parcours'), 0), 0) as "Mi-parcours"
+      from analytics.formulaires_reponses
+      where est_mesurable
+        and date_envoi >= dateadd(month, -12, current_date)
+        [[and {{departement}}]]
+        [[and {{departement_source}}]]
+      group by 1
+      order by 1

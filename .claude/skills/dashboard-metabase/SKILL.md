@@ -176,3 +176,4 @@ correspondre à personne.
 | `sources_a_relancer.yml` | `Claude/Sources a relancer` | [122](https://metabase.1001mots.org/dashboard/122) |
 | `rcs.yml` | `Claude/RCS` | [125](https://metabase.1001mots.org/dashboard/125) |
 | `qualite_appels.yml` | `Claude/Qualite des appels` | [127](https://metabase.1001mots.org/dashboard/127) |
+| `questionnaires_parents.yml` | `Claude/Questionnaires parents` | [128](https://metabase.1001mots.org/dashboard/128) |
