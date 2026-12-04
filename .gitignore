@@ -13,7 +13,6 @@ package-lock.yml
 gliner_model.zip
 gliner_model/
 admin/upload_gliner_to_snowflake.py
-admin/anonymize_transcripts.py
 admin/Test/
 
 # Artefacts de revue de l'anonymisation : ils contiennent les chaines ORIGINALES
