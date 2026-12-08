@@ -46,9 +46,14 @@
 # affichee sans le domaine de son adresse : l'adresse entiere s'affichait en
 # lien et mangeait la largeur. Le filtre, lui, porte toujours sur l'adresse.
 #
-# PAS DE FENETRE DE SIX MOIS EN DUR, contrairement au 111 : le filtre Date la
-# remplace. Toujours filtre sur l'accord d'enregistrement par construction --
-# sans accord le flag vaut SANS_ACCORD et n'entre dans aucune liste.
+# FENETRE DE HUIT MOIS GLISSANTS EN DUR dans les trois listes (demande du
+# 2026-12-08). La cible est six mois ; huit est EXCEPTIONNEL, a ramener a six
+# sur demande. Pas en valeur par defaut du filtre Date : un lien enregistre avec
+# « date= » vide l'annulerait. Le filtre Date affine a l'interieur de la fenetre,
+# il ne permet pas de remonter plus loin.
+#
+# Toujours filtre sur l'accord d'enregistrement par construction -- sans accord
+# le flag vaut SANS_ACCORD et n'entre dans aucune liste.
 #
 # Les colonnes points forts, enregistrements et l'onglet « Mis a part » restent
 # VIDES tant que la passe de notation sous la grille 604eedba n'a pas tourne :
@@ -59,7 +64,7 @@ description: >
   Les appels notés par la grille qualité : ceux à retravailler, ceux qui servent
   d'exemple, et ceux mis à part. Une note isolée est à plus ou moins un point :
   écouter l'appel avant d'en parler à une accompagnante. Seuls les appels notés
-  avec la grille en vigueur sont affichés.
+  avec la grille en vigueur sont affichés, sur les huit derniers mois.
   Spec : metabase/dashboards/qualite_appels.yml
 
 collection: Claude/Qualite des appels
@@ -184,6 +189,7 @@ cards:
       from fact.aircall_analysis
       where segmentation_flag in ('A_AMELIORER', 'MOYEN')
         and segmentation_is_grille_courante
+        and date_call_started >= dateadd(month, -8, current_date)
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]
@@ -280,6 +286,7 @@ cards:
       from fact.aircall_analysis
       where segmentation_flag = 'EXCELLENT'
         and segmentation_is_grille_courante
+        and date_call_started >= dateadd(month, -8, current_date)
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]
@@ -377,6 +384,7 @@ cards:
       from fact.aircall_analysis
       where segmentation_flag in ('INCOMPLET', 'PRATIQUES_AVANCEES')
         and segmentation_is_grille_courante
+        and date_call_started >= dateadd(month, -8, current_date)
         [[and {{accompagnante}}]]
         [[and {{cohorte}}]]
         [[and {{session}}]]
