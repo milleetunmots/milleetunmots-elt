@@ -38,6 +38,8 @@ sources:
       # Le lien porte l'identifiant du contenu et celui de la famille.
       # Consomme par fact.messages_videos.
       - name: bubble_sessions
+      # Titres des contenus de l'appli video. Consomme par analytics.rcs_messages_detail.
+      - name: bubble_contents
 
   # Feuille Google « Engagements / projections » du bureau, synchronisee dans
   # MOTS_DL.PROJECTS par le pipeline Sheets (colonnes _sdc_*). Une ligne par

@@ -1,0 +1,2352 @@
+# Le RCS dans le programme, l'essentiel en une page, le detail derriere.
+# Vit a cote du 125 (rcs.yml), qui n'est pas touche.
+#
+# « L'ESSENTIEL » est la page validee par l'utilisateur (« Oui, c'est clair »,
+# 2026-12-08) : ne pas l'alourdir. L'onglet A compare SMS et RCS A PERIMETRE EGAL,
+# facon test A/B (demande du 2026-12-08) : regles en tete de
+# analytics.rcs_comparaisons. Les cinq autres onglets sont VOLONTAIREMENT
+# EXHAUSTIFS (« une version tres exhaustive des analyses possibles, on triera
+# ensuite ») : le detail de la v1 et tout ce que les donnees permettent. Le
+# numero en tete de chaque titre (B1, C4...) sert au tri et partira avec lui.
+# Les comparaisons trompeuses restent dehors : taux de clic, videos lancees en
+# RCS contre SMS tous contenus confondus (E5, videos selon le telephone, est
+# sortie pour cela : on y lisait 57 contre 38).
+# Corrige par rapport au 125 : les semaines commencent le lundi, « Remis en
+# SMS » n'a plus qu'une definition, les reponses se comparent au meme mois un an
+# plus tot, et les cohortes se comparent sur la seule session 0 (au 125, une
+# cohorte recente n'avait que ses premieres sessions).
+#
+# L'ESSENTIEL DOIT SE LIRE SANS OUVRIR LES « i ». La premiere version de cette
+# v2 (deux onglets, huit cartes, 2026-12-08) n'a pas ete jugee claire : titres
+# qui nommaient un sujet sans rien dire, evolutions en pourcentage, courbes
+# emmelees, carte presque toute grise. D'ou les regles d'ici :
+# - une question par bloc, la reponse se lit sur les chiffres ;
+# - pour comparer, deux barres et pas davantage, SMS en gris, RCS en bleu ;
+# - des nombres entiers, et « pour 1 000 messages » plutot que 2,4 % ;
+# - pas de filtre.
+#
+# OU VIVENT LES REGLES. Dans les vues analytics.* et en tete de
+# fact.messages_envoyes et fact.messages_videos. L'en-tete de rcs.yml garde tout
+# ce qu'il ne faut PAS afficher (taux de clic, comparaison brute RCS / SMS).
+#
+# LES VIDEOS : AVANT / APRES LE PASSAGE, PAS D'UNE ANNEE SUR L'AUTRE. La premiere
+# lecture (2025 contre 2026, « en hausse ») ne tient pas : ces videos etaient deja
+# en hausse avant tout RCS, et 2025 etait une annee basse. Ne pas la remettre.
+# Donnees closes : les titres peuvent donc dire le resultat.
+#
+# LES CONVERSIONS (analytics.rcs_conversions) sont des gestes enregistres par
+# l'application, jamais des clics. Demande du 2026-12-08 : « voir si le RCS
+# permet de mieux convertir ou pas ». Le rendez-vous est coupe en deux selon le
+# telephone, parce que l'ensemble (39 contre 39) cachait deux resultats differents.
+#
+# LE RENDEZ-VOUS : TEST CLOS. Depuis le 4 decembre 2026 toutes les invitations
+# partent en RCS. rcs_conversions se borne aux sessions demarrees avant ; rcs_test_invitation,
+# elle, n'est pas bornee. Les confirmations et rappels partaient en SMS dans les deux
+# bras : ce n'est pas une entorse au tirage (controle du 2026-12-08).
+#
+# LA REGLE D'ENVOI A CHANGE LE 3 DECEMBRE 2026 : les textes longs sans image
+# partent aussi en RCS, sauf au-dela de 459 caracteres. Les messages programmes
+# avant gardent leur canal, jusqu'au 4 janvier 2027.
+
+name: Le RCS dans le programme v2
+description: >
+  Combien de messages partent en RCS, si les parents les reçoivent, et si le RCS
+  convertit mieux que le SMS.
+
+collection: Claude/RCS v2
+database: snowflake_dw
+
+tabs:
+  - L'essentiel
+  - A · SMS contre RCS
+  - B · Envois
+  - C · Réception
+  - D · Ouverture
+  - E · Réactions
+  - F · Appels
+
+cards:
+
+  - name: Le RCS en une phrase
+    tab: L'essentiel
+    display: text
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Le RCS est un SMS enrichi. Si le téléphone ne l'accepte pas, un SMS part à la place."
+
+  # ------------------------------------------------------------------ Envois
+
+  - name: Titre envois
+    tab: L'essentiel
+    display: heading
+    row: 1
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Combien de messages partent en RCS ?
+
+  - name: RCS v2 · Part des messages (30 jours)
+    tab: L'essentiel
+    display: scalar
+    row: 2
+    col: 0
+    size_x: 8
+    size_y: 6
+    description: >
+      Part des messages du programme partis en RCS ces 30 derniers jours. Hors
+      SMS envoyés par les accompagnantes.
+    visualization:
+      card.title: Ces 30 derniers jours
+      scalar.field: Part de RCS
+      column_settings:
+        '["name","Part de RCS"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(is_rcs) / nullif(count(*), 0)) as "Part de RCS"
+      from analytics.messages_rcs_sms
+      where jours_depuis_envoi between 1 and 30
+
+  - name: RCS v2 · Part des messages par mois
+    tab: L'essentiel
+    display: bar
+    row: 2
+    col: 8
+    size_x: 16
+    size_y: 6
+    description: >
+      Sur cent messages partis dans le mois, combien sont partis en RCS. D'abord
+      les messages avec image (mars 2026), puis les textes courts (août), puis
+      les textes longs (décembre). Le mois en cours n'est pas tracé.
+    visualization:
+      card.title: Mois par mois
+      graph.dimensions: [Mois]
+      graph.metrics: [Part de RCS]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      column_settings:
+        '["name","Part de RCS"]':
+          suffix: " %"
+      series_settings:
+        Part de RCS:
+          color: "#509EE3"
+    sql: |
+      select mois_envoi                                                  as "Mois",
+             round(100.0 * count_if(is_rcs) / nullif(count(*), 0))       as "Part de RCS"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-03-01'
+        and not is_mois_en_cours
+      group by 1
+      order by 1
+
+  # --------------------------------------------------------------- Reception
+
+  - name: Titre reception
+    tab: L'essentiel
+    display: heading
+    row: 8
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Les parents les reçoivent-ils ?
+
+  - name: RCS v2 · Ce que recoivent les parents
+    tab: L'essentiel
+    display: pie
+    row: 9
+    col: 0
+    size_x: 14
+    size_y: 7
+    description: >
+      Ce que le téléphone de chaque parent fait d'un RCS, déduit de tous les
+      accusés revenus. Parents à qui au moins 10 RCS ont été envoyés depuis le
+      13 juillet 2026.
+    visualization:
+      card.title: Quand on envoie un RCS, le parent reçoit…
+      pie.dimension: Reçoit
+      pie.metric: Parents
+      pie.show_legend: true
+      pie.show_total: false
+      pie.percent_visibility: inside
+      pie.decimal_places: 0
+      pie.colors:
+        Le RCS: "#509EE3"
+        Un SMS: "#C9CED6"
+        On ne sait pas: "#F9D45C"
+    sql: |
+      select case when telephone_rang <= 2 then 'Le RCS'
+                  when telephone_rang = 3 then 'Un SMS'
+                  else 'On ne sait pas' end   as "Reçoit",
+             count(*)                         as "Parents"
+      from analytics.rcs_parents
+      group by 1
+      order by 2 desc
+
+  - name: RCS v2 · RCS non arrives (90 jours)
+    tab: L'essentiel
+    display: scalar
+    row: 9
+    col: 14
+    size_x: 10
+    size_y: 4
+    description: >
+      RCS déclarés en échec, ces 90 derniers jours. C'est un maximum : une
+      partie est arrivée ensuite en SMS, sans que l'accusé revienne.
+    visualization:
+      card.title: RCS non arrivés · 90 jours
+      scalar.field: Non arrivés
+      column_settings:
+        '["name","Non arrivés"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Non reçu') / nullif(count(*), 0)) as "Non arrivés"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 90
+
+  - name: RCS v2 · SMS non arrives (90 jours)
+    tab: L'essentiel
+    display: scalar
+    row: 13
+    col: 14
+    size_x: 10
+    size_y: 3
+    description: SMS déclarés en échec, ces 90 derniers jours.
+    visualization:
+      card.title: SMS non arrivés · 90 jours
+      scalar.field: Non arrivés
+      column_settings:
+        '["name","Non arrivés"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Non reçu') / nullif(count(*), 0)) as "Non arrivés"
+      from analytics.messages_rcs_sms
+      where not is_rcs
+        and jours_depuis_envoi between 1 and 90
+
+  # ------------------------------------------------------------- Conversions
+
+  - name: Titre videos
+    tab: L'essentiel
+    display: heading
+    row: 16
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Le RCS fait-il lancer plus de vidéos ?
+
+  - name: RCS v2 · Videos, RCS avec image
+    tab: L'essentiel
+    display: bar
+    row: 17
+    col: 0
+    size_x: 12
+    size_y: 6
+    description: >
+      Les mêmes vidéos, 90 jours avant et 90 jours après leur passage du SMS au RCS
+      avec image. Pour 1 000 messages, combien sont suivis d'une vidéo lancée par la
+      famille dans les 7 jours. C'est un avant / après, pas un tirage au sort.
+    visualization:
+      card.title: "RCS avec image : pas d'écart net"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "vidéos lancées pour 1 000 messages"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 80
+      graph.show_values: true
+      graph.show_stack_values: total
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par SMS · ' || replace(trim(to_char(nb_sms, '999,999')), ',', ' ') || ' messages' as "Envoi", 'SMS' as "Canal", round(1000 * taux_sms) as "Valeur"
+      from analytics.rcs_comparaisons where code = 'video_image'
+      union all
+      select 'Par RCS · ' || replace(trim(to_char(nb_rcs, '999,999')), ',', ' ') || ' messages', 'RCS', round(1000 * taux_rcs)
+      from analytics.rcs_comparaisons where code = 'video_image'
+      order by 2 desc
+
+  - name: RCS v2 · Videos, RCS texte seul
+    tab: L'essentiel
+    display: bar
+    row: 17
+    col: 12
+    size_x: 12
+    size_y: 6
+    description: >
+      La même comparaison pour les messages courts sans image : seul le canal change.
+      L'écart ne se distingue pas du hasard. Ce ne sont pas les mêmes vidéos que la
+      carte de gauche.
+    visualization:
+      card.title: "RCS texte seul : pas d'écart net"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "vidéos lancées pour 1 000 messages"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 80
+      graph.show_values: true
+      graph.show_stack_values: total
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par SMS · ' || replace(trim(to_char(nb_sms, '999,999')), ',', ' ') || ' messages' as "Envoi", 'SMS' as "Canal", round(1000 * taux_sms) as "Valeur"
+      from analytics.rcs_comparaisons where code = 'video_texte'
+      union all
+      select 'Par RCS · ' || replace(trim(to_char(nb_rcs, '999,999')), ',', ' ') || ' messages', 'RCS', round(1000 * taux_rcs)
+      from analytics.rcs_comparaisons where code = 'video_texte'
+      order by 2 desc
+
+  - name: Titre rendez-vous
+    tab: L'essentiel
+    display: heading
+    row: 23
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Fait-il prendre plus de rendez-vous ?
+
+  - name: RCS v2 · Rendez-vous, telephones avec RCS
+    tab: L'essentiel
+    display: bar
+    row: 24
+    col: 0
+    size_x: 12
+    size_y: 6
+    description: >
+      Invitation à prendre rendez-vous, envoyée par RCS (image et bouton) ou par SMS
+      selon un tirage au sort, de juillet à novembre 2026. Familles dont le téléphone
+      accepte le RCS. Un écart de moins de 3 points ne se distingue pas du hasard.
+      Test terminé : toutes les invitations partent maintenant par RCS.
+    visualization:
+      card.title: "Téléphones avec RCS : pas d'écart net"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de rendez-vous pris dans les 7 jours"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      graph.show_stack_values: total
+      column_settings:
+        '["name","Valeur"]':
+          suffix: " %"
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par SMS · ' || replace(trim(to_char(nb_sms, '999,999')), ',', ' ') || ' invitations' as "Envoi", 'SMS' as "Canal", round(100 * taux_sms) as "Valeur"
+      from analytics.rcs_comparaisons where code = 'rdv_7j_avec'
+      union all
+      select 'Par RCS · ' || replace(trim(to_char(nb_rcs, '999,999')), ',', ' ') || ' invitations', 'RCS', round(100 * taux_rcs)
+      from analytics.rcs_comparaisons where code = 'rdv_7j_avec'
+      order by 2 desc
+
+  - name: RCS v2 · Rendez-vous, telephones sans RCS
+    tab: L'essentiel
+    display: bar
+    row: 24
+    col: 12
+    size_x: 12
+    size_y: 6
+    description: >
+      Le même tirage au sort, chez les familles dont le téléphone n'accepte pas le
+      RCS : elles devraient recevoir un SMS à la place, mais une partie semble ne pas
+      arriver, ou arriver tard. L'écart réel est compris entre 4 et 18 points. Groupe
+      plus petit, regardé après coup : un indice sérieux, à confirmer.
+    visualization:
+      card.title: "Téléphones sans RCS : moins de rendez-vous"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de rendez-vous pris dans les 7 jours"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      graph.show_stack_values: total
+      column_settings:
+        '["name","Valeur"]':
+          suffix: " %"
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par SMS · ' || replace(trim(to_char(nb_sms, '999,999')), ',', ' ') || ' invitations' as "Envoi", 'SMS' as "Canal", round(100 * taux_sms) as "Valeur"
+      from analytics.rcs_comparaisons where code = 'rdv_7j_sans'
+      union all
+      select 'RCS envoyé, SMS de remplacement · ' || replace(trim(to_char(nb_rcs, '999,999')), ',', ' ') || ' invitations', 'RCS', round(100 * taux_rcs)
+      from analytics.rcs_comparaisons where code = 'rdv_7j_sans'
+      order by 2 desc
+
+  - name: Titre decembre
+    tab: L'essentiel
+    display: heading
+    row: 30
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: Et depuis le changement de décembre ?
+
+  - name: RCS v2 · Questionnaire rempli
+    tab: L'essentiel
+    display: bar
+    row: 31
+    col: 0
+    size_x: 12
+    size_y: 6
+    description: >
+      Familles qui remplissent le questionnaire d'inscription dans les 3 jours. Par
+      SMS de septembre au 3 décembre 2026, par RCS depuis. C'est un avant / après,
+      pas un tirage au sort. Attendre quelques centaines de familles en RCS avant de
+      conclure.
+    visualization:
+      card.title: "Questionnaire d'inscription rempli"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de familles"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      graph.show_stack_values: total
+      column_settings:
+        '["name","Valeur"]':
+          suffix: " %"
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par ' || canal || ' · ' || replace(trim(to_char(count(*), '999,999')), ',', ' ') || ' familles'        as "Envoi",
+             canal                                             as "Canal",
+             round(100.0 * count_if(is_converti) / count(*))   as "Valeur"
+      from analytics.rcs_conversions
+      where geste = 'Questionnaire'
+        and is_recul_complet
+      group by canal
+      order by canal desc
+
+  - name: RCS v2 · Theme choisi
+    tab: L'essentiel
+    display: bar
+    row: 31
+    col: 12
+    size_x: 12
+    size_y: 6
+    description: >
+      Parents qui choisissent le thème du prochain livre le jour du message ou le
+      lendemain. Par SMS de septembre à novembre 2026, par RCS depuis le 3 décembre.
+      C'est un avant / après, pas un tirage au sort.
+    visualization:
+      card.title: "Thème du prochain livre choisi"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Valeur]
+      stackable.stack_type: stacked
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de parents"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      graph.show_stack_values: total
+      column_settings:
+        '["name","Valeur"]':
+          suffix: " %"
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Par ' || canal || ' · ' || replace(trim(to_char(count(*), '999,999')), ',', ' ') || ' parents'        as "Envoi",
+             canal                                             as "Canal",
+             round(100.0 * count_if(is_converti) / count(*))   as "Valeur"
+      from analytics.rcs_conversions
+      where geste = 'Thème'
+        and is_recul_complet
+      group by canal
+      order by canal desc
+
+  - name: "Titre A tirage"
+    tab: A · SMS contre RCS
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Tirage au sort : la même invitation, par SMS ou par RCS"
+
+  - name: "RCS v2 · AB tirage au sort"
+    tab: A · SMS contre RCS
+    display: bar
+    row: 1
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Chaque famille a été tirée au sort, une fois pour toutes, entre SMS et RCS. Sur
+      cent invitations envoyées de juillet à novembre 2026, combien de rendez-vous
+      pris dans les 7 jours. Téléphones sans RCS : « RCS » veut dire RCS envoyé, que
+      le parent devrait recevoir en SMS de remplacement.
+    visualization:
+      card.title: "A1 · Rendez-vous pris dans les 7 jours"
+      graph.dimensions: [Comparaison]
+      graph.metrics: [SMS, RCS]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des invitations"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 60
+      graph.show_values: true
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select perimetre as "Comparaison",
+             round(100 * taux_sms, 1) as "SMS",
+             round(100 * taux_rcs, 1) as "RCS"
+      from analytics.rcs_comparaisons
+      where code in ('rdv_7j', 'rdv_7j_avec', 'rdv_7j_sans')
+      order by rang
+
+  - name: "RCS v2 · AB tirage au sort, detail"
+    tab: A · SMS contre RCS
+    display: table
+    row: 8
+    col: 0
+    size_x: 24
+    size_y: 8
+    description: >
+      « Écart réel, entre » : la fourchette où se trouve l'écart, avec 95 % de
+      confiance. Si elle contient zéro, l'écart ne se distingue pas du hasard. La
+      première ligne est le résultat principal. Appel OK : parmi les sessions
+      d'appel terminées.
+    visualization:
+      card.title: "A2 · Le détail du test"
+      table.pivot: false
+      table.column_formatting:
+        - columns: [Verdict]
+          type: single
+          operator: "="
+          value: Le RCS fait mieux
+          color: "#84BB4C"
+          highlight_row: false
+        - columns: [Verdict]
+          type: single
+          operator: "="
+          value: Le SMS fait mieux
+          color: "#ED6E6E"
+          highlight_row: false
+    sql: |
+      select geste                                as "Ce que fait la famille",
+             perimetre                            as "Périmètre",
+             round(100 * taux_sms, 1)             as "SMS (%)",
+             round(100 * taux_rcs, 1)             as "RCS (%)",
+             round(100 * ecart, 1)                as "Écart (points)",
+             'de ' || replace(to_char(round(100 * ecart_bas, 1), 'S990.0'), ' ', '')
+                   || ' à ' || replace(to_char(round(100 * ecart_haut, 1), 'S990.0'), ' ', '') as "Écart réel, entre",
+             verdict                              as "Verdict",
+             nb_sms                               as "Envois SMS",
+             nb_rcs                               as "Envois RCS"
+      from analytics.rcs_comparaisons
+      where methode = 'Tirage au sort'
+      order by rang
+
+  - name: "Titre A avant apres"
+    tab: A · SMS contre RCS
+    display: heading
+    row: 16
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Avant / après : le même message, passé du SMS au RCS"
+
+  - name: "RCS v2 · AB avant apres"
+    tab: A · SMS contre RCS
+    display: bar
+    row: 17
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Moins solide qu'un tirage au sort : les périodes et les familles changent.
+      Vidéos : 90 jours avant et 90 jours après le passage de chaque message.
+      Dernière relance du thème : SMS d'avril à juin 2026, RCS de juillet à octobre.
+    visualization:
+      card.title: "A3 · Le même message, avant et après"
+      graph.dimensions: [Comparaison]
+      graph.metrics: [SMS, RCS]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 20
+      graph.show_values: true
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select geste || ' · ' || perimetre as "Comparaison",
+             round(100 * taux_sms, 1) as "SMS",
+             round(100 * taux_rcs, 1) as "RCS"
+      from analytics.rcs_comparaisons
+      where methode = 'Avant / après'
+      order by rang
+
+  - name: "RCS v2 · AB avant apres, detail"
+    tab: A · SMS contre RCS
+    display: table
+    row: 24
+    col: 0
+    size_x: 24
+    size_y: 5
+    description: >
+      « Écart réel, entre » : la fourchette où se trouve l'écart, avec 95 % de
+      confiance. « Pas assez de données » : la fourchette est trop large pour
+      conclure. Le questionnaire et le thème de décembre sont dans L'essentiel.
+    visualization:
+      card.title: "A4 · Le détail de l'avant / après"
+      table.pivot: false
+      table.column_formatting:
+        - columns: [Verdict]
+          type: single
+          operator: "="
+          value: Le RCS fait mieux
+          color: "#84BB4C"
+          highlight_row: false
+        - columns: [Verdict]
+          type: single
+          operator: "="
+          value: Le SMS fait mieux
+          color: "#ED6E6E"
+          highlight_row: false
+    sql: |
+      select geste                                as "Ce que fait la famille",
+             perimetre                            as "Périmètre",
+             round(100 * taux_sms, 1)             as "SMS (%)",
+             round(100 * taux_rcs, 1)             as "RCS (%)",
+             round(100 * ecart, 1)                as "Écart (points)",
+             'de ' || replace(to_char(round(100 * ecart_bas, 1), 'S990.0'), ' ', '')
+                   || ' à ' || replace(to_char(round(100 * ecart_haut, 1), 'S990.0'), ' ', '') as "Écart réel, entre",
+             verdict                              as "Verdict",
+             nb_sms                               as "Envois SMS",
+             nb_rcs                               as "Envois RCS"
+      from analytics.rcs_comparaisons
+      where methode = 'Avant / après'
+      order by rang
+
+  - name: "Titre B Combien de messages, à combien de parents ?"
+    tab: B · Envois
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Combien de messages, à combien de parents ?"
+
+  - name: "RCS v2 · Parents, un RCS (30 jours)"
+    tab: B · Envois
+    display: scalar
+    row: 1
+    col: 0
+    size_x: 8
+    size_y: 3
+    description: >
+      Parents à qui au moins un RCS a été envoyé ces 30 derniers jours.
+    visualization:
+      card.title: "B1 · Parents à qui un RCS est parti · 30 jours"
+      scalar.field: Parents
+    sql: |
+      select count(distinct parent_id) as "Parents"
+      from analytics.messages_rcs_sms
+      where is_rcs
+        and jours_depuis_envoi between 1 and 30
+
+  - name: "RCS v2 · Parents, tous messages (30 jours)"
+    tab: B · Envois
+    display: scalar
+    row: 1
+    col: 8
+    size_x: 8
+    size_y: 3
+    description: >
+      Parents à qui un message du programme est parti, SMS ou RCS, ces 30 derniers
+      jours.
+    visualization:
+      card.title: "B2 · Parents contactés en tout · 30 jours"
+      scalar.field: Parents
+    sql: |
+      select count(distinct parent_id) as "Parents"
+      from analytics.messages_rcs_sms
+      where jours_depuis_envoi between 1 and 30
+
+  - name: "RCS v2 · RCS envoyes depuis mars 2026"
+    tab: B · Envois
+    display: scalar
+    row: 1
+    col: 16
+    size_x: 8
+    size_y: 3
+    description: >
+      Tous les RCS partis depuis le premier, le 17 mars 2026, y compris ceux
+      finalement arrivés en SMS.
+    visualization:
+      card.title: "B3 · RCS envoyés depuis mars 2026"
+      scalar.field: RCS
+    sql: |
+      select count(*) as "RCS"
+      from analytics.messages_rcs_sms
+      where is_rcs
+
+  - name: "RCS v2 · Messages par mois et canal"
+    tab: B · Envois
+    display: bar
+    row: 4
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Messages du programme partis chaque mois, selon le canal d'envoi. Le mois en
+      cours n'est pas tracé.
+    visualization:
+      card.title: "B4 · Messages envoyés chaque mois"
+      graph.dimensions: [Mois, Canal]
+      graph.metrics: [Messages]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages"
+      stackable.stack_type: stacked
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select mois_envoi as "Mois",
+             canal      as "Canal",
+             count(*)   as "Messages"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-01-01'
+        and not is_mois_en_cours
+      group by 1, 2
+      order by 1, 2 desc
+
+  - name: "RCS v2 · Part de RCS par semaine"
+    tab: B · Envois
+    display: line
+    row: 11
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Sur cent messages partis dans la semaine, combien en RCS. Les textes courts
+      ont basculé en août, les textes longs le 3 décembre ; les messages programmés
+      avant cette date partent encore en SMS, jusqu'au 4 janvier. Semaines
+      complètes.
+    visualization:
+      card.title: "B5 · Part de RCS, semaine par semaine"
+      graph.dimensions: ["Semaine"]
+      graph.metrics: ["Part de RCS"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      series_settings:
+        "Part de RCS":
+          color: "#509EE3"
+    sql: |
+      select dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi) as "Semaine",
+             round(100.0 * count_if(is_rcs) / count(*)) as "Part de RCS"
+      from analytics.messages_rcs_sms
+      where date_envoi >= '2026-03-02'
+        and dateadd(day, 7, dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi))
+            <= dateadd(day, jours_depuis_envoi, date_envoi)
+      group by 1
+      order by 1
+
+  - name: "RCS v2 · Messages par parent"
+    tab: B · Envois
+    display: bar
+    row: 11
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Nombre moyen de messages envoyés à chaque parent contacté dans le mois, SMS et
+      RCS. Le mois en cours n'est pas tracé.
+    visualization:
+      card.title: "B6 · Messages envoyés par parent et par mois"
+      graph.dimensions: ["Mois"]
+      graph.metrics: ["Messages par parent"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages par parent"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Messages par parent":
+          color: "#509EE3"
+    sql: |
+      select mois_envoi as "Mois",
+             round(count(*) / count(distinct parent_id), 1) as "Messages par parent"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-01-01'
+        and not is_mois_en_cours
+      group by 1
+      order by 1
+
+  - name: "Titre B Quels messages, et quand ?"
+    tab: B · Envois
+    display: heading
+    row: 18
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Quels messages, et quand ?"
+
+  - name: "RCS v2 · Textes courts et longs"
+    tab: B · Envois
+    display: bar
+    row: 19
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Court : 160 octets ou moins, un accent compte double. Long : au-delà, le plus
+      souvent avec une image en RCS. Août à dernier mois complet.
+    visualization:
+      card.title: "B7 · Textes courts et textes longs"
+      graph.dimensions: ["Mois", "Type"]
+      graph.metrics: ["Messages"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "RCS, texte long":
+          color: "#509EE3"
+        "RCS, texte court":
+          color: "#A7C7F2"
+        "SMS, texte long":
+          color: "#C9CED6"
+        "SMS, texte court":
+          color: "#949AAB"
+    sql: |
+      select mois_envoi as "Mois",
+             canal || ', ' || lower(format_message) as "Type",
+             count(*) as "Messages"
+      from analytics.rcs_messages_detail
+      where mois_envoi >= '2026-08-01'
+        and not is_mois_en_cours
+      group by 1, 2
+      order by 1, 2
+
+  - name: "RCS v2 · Messages selon le lien"
+    tab: B · Envois
+    display: bar
+    row: 19
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Ce vers quoi le message renvoie, 90 derniers jours. Sans lien suivi : texte
+      seul, ou lien que l'application ne suit pas (rendez-vous, thème).
+    visualization:
+      card.title: "B8 · Messages selon le lien"
+      graph.dimensions: ["Lien", "Canal"]
+      graph.metrics: ["Messages"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages, 90 jours"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "SMS":
+          color: "#C9CED6"
+        "RCS":
+          color: "#509EE3"
+    sql: |
+      select lien as "Lien",
+             canal as "Canal",
+             count(*) as "Messages"
+      from analytics.rcs_messages_detail
+      where jours_depuis_envoi between 1 and 90
+      group by lien, canal
+      order by lien, canal desc
+
+  - name: "RCS v2 · Messages selon la longueur"
+    tab: B · Envois
+    display: bar
+    row: 26
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Nombre de caractères, 90 derniers jours. Au-delà de 160, un SMS est découpé en
+      plusieurs. Depuis décembre, parmi les nouveaux messages, seuls les textes sans
+      image de plus de 459 caractères restent en SMS.
+    visualization:
+      card.title: "B9 · Messages selon la longueur"
+      graph.dimensions: ["Caractères", "Canal"]
+      graph.metrics: ["Messages"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages, 90 jours"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "SMS":
+          color: "#C9CED6"
+        "RCS":
+          color: "#509EE3"
+    sql: |
+      select case when nb_caracteres <= 160 then '160 ou moins' when nb_caracteres <= 306 then '161 à 306'
+                  when nb_caracteres <= 459 then '307 à 459' else 'Plus de 459' end as "Caractères",
+             canal as "Canal",
+             count(*) as "Messages"
+      from analytics.rcs_messages_detail
+      where jours_depuis_envoi between 1 and 90
+      group by case when nb_caracteres <= 160 then '160 ou moins' when nb_caracteres <= 306 then '161 à 306'
+                  when nb_caracteres <= 459 then '307 à 459' else 'Plus de 459' end, case when nb_caracteres <= 160 then 1 when nb_caracteres <= 306 then 2
+                  when nb_caracteres <= 459 then 3 else 4 end, canal
+      order by case when nb_caracteres <= 160 then 1 when nb_caracteres <= 306 then 2
+                  when nb_caracteres <= 459 then 3 else 4 end, canal desc
+
+  - name: "RCS v2 · Messages selon le jour"
+    tab: B · Envois
+    display: bar
+    row: 26
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      90 derniers jours.
+    visualization:
+      card.title: "B10 · Messages selon le jour de la semaine"
+      graph.dimensions: ["Jour", "Canal"]
+      graph.metrics: ["Messages"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages, 90 jours"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "SMS":
+          color: "#C9CED6"
+        "RCS":
+          color: "#509EE3"
+    sql: |
+      select jour as "Jour",
+             canal as "Canal",
+             count(*) as "Messages"
+      from analytics.rcs_messages_detail
+      where jours_depuis_envoi between 1 and 90
+      group by jour, jour_rang, canal
+      order by jour_rang, canal desc
+
+  - name: "RCS v2 · Messages selon l heure"
+    tab: B · Envois
+    display: bar
+    row: 33
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Heure de départ, 90 derniers jours. Presque tout part à 12 h 30 et 14 h.
+    visualization:
+      card.title: "B11 · Messages selon l'heure"
+      graph.dimensions: ["Heure", "Canal"]
+      graph.metrics: ["Messages"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "messages, 90 jours"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "SMS":
+          color: "#C9CED6"
+        "RCS":
+          color: "#509EE3"
+    sql: |
+      select heure || ' h' as "Heure",
+             canal as "Canal",
+             count(*) as "Messages"
+      from analytics.rcs_messages_detail
+      where jours_depuis_envoi between 1 and 90
+        and heure between 8 and 20
+      group by heure || ' h', heure, canal
+      order by heure, canal desc
+
+  - name: "Titre C Que devient un RCS une fois parti ? (4 semaines)"
+    tab: C · Réception
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Que devient un RCS une fois parti ? (4 semaines)"
+
+  - name: "RCS v2 · Devenir, ouverts (4 semaines)"
+    tab: C · Réception
+    display: scalar
+    row: 1
+    col: 0
+    size_x: 5
+    size_y: 3
+    description: >
+      Accusé de lecture revenu. C'est un minimum : un quart des téléphones ne le
+      renvoient jamais.
+      Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
+    visualization:
+      card.title: "C1 · Ouverts"
+      scalar.field: Part
+      column_settings:
+        '["name","Part"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Ouvert') / nullif(count(*), 0)) as "Part"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 28
+
+  - name: "RCS v2 · Devenir, reçus, non ouverts (4 semaines)"
+    tab: C · Réception
+    display: scalar
+    row: 1
+    col: 5
+    size_x: 5
+    size_y: 3
+    description: >
+      Arrivés sur le téléphone, sans lecture connue.
+      Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
+    visualization:
+      card.title: "C2 · Reçus, non ouverts"
+      scalar.field: Part
+      column_settings:
+        '["name","Part"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Reçu') / nullif(count(*), 0)) as "Part"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 28
+
+  - name: "RCS v2 · Devenir, arrivés en sms (4 semaines)"
+    tab: C · Réception
+    display: scalar
+    row: 1
+    col: 10
+    size_x: 5
+    size_y: 3
+    description: >
+      Arrivés en SMS parce que le téléphone n'accepte pas le RCS. C'est un minimum :
+      l'accusé se perd souvent. La vraie part se lit sur les téléphones, plus bas.
+      Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
+    visualization:
+      card.title: "C3 · Arrivés en SMS"
+      scalar.field: Part
+      column_settings:
+        '["name","Part"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Remis en SMS') / nullif(count(*), 0)) as "Part"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 28
+
+  - name: "RCS v2 · Devenir, sans nouvelles (4 semaines)"
+    tab: C · Réception
+    display: scalar
+    row: 1
+    col: 15
+    size_x: 5
+    size_y: 3
+    description: >
+      Partis, mais aucun accusé n'est revenu. Cela ne veut pas dire non reçus :
+      l'accusé se perd dans les gros envois.
+      Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
+    visualization:
+      card.title: "C4 · Sans nouvelles"
+      scalar.field: Part
+      column_settings:
+        '["name","Part"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Sans accusé') / nullif(count(*), 0)) as "Part"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 28
+
+  - name: "RCS v2 · Devenir, non reçus (4 semaines)"
+    tab: C · Réception
+    display: scalar
+    row: 1
+    col: 20
+    size_x: 4
+    size_y: 3
+    description: >
+      Déclarés en échec. C'est un maximum : une partie arrive ensuite en SMS.
+      Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
+    visualization:
+      card.title: "C5 · Non reçus"
+      scalar.field: Part
+      column_settings:
+        '["name","Part"]':
+          suffix: " %"
+    sql: |
+      select round(100.0 * count_if(issue = 'Non reçu') / nullif(count(*), 0)) as "Part"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and jours_depuis_envoi between 1 and 28
+
+  - name: "RCS v2 · Devenir par semaine"
+    tab: C · Réception
+    display: bar
+    row: 4
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Ce que deviennent les RCS de chaque semaine. Ouvert : accusé de lecture
+      revenu. Reçu : arrivé, lecture inconnue. Arrivé en SMS : le téléphone
+      n'accepte pas le RCS. Sans nouvelles : parti, aucun accusé revenu. Non reçu :
+      échec déclaré. Depuis le 13 juillet 2026, début des accusés. Semaines
+      complètes, du lundi au dimanche.
+    visualization:
+      card.title: "C6 · Semaine par semaine"
+      graph.dimensions: [Semaine, Devenir]
+      graph.metrics: [RCS]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "part des RCS"
+      stackable.stack_type: normalized
+      series_settings:
+        Ouvert:
+          color: "#88BF4D"
+        Reçu:
+          color: "#509EE3"
+        Remis en SMS:
+          color: "#A7C7F2"
+          title: Arrivé en SMS
+        Sans accusé:
+          color: "#C9CED6"
+          title: Sans nouvelles
+        Non reçu:
+          color: "#EF8C8C"
+    sql: |
+      select dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi) as "Semaine",
+             issue    as "Devenir",
+             count(*) as "RCS"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and dateadd(day, 7, dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi))
+            <= dateadd(day, jours_depuis_envoi, date_envoi)
+      group by 1, 2
+      order by 1, case issue when 'Ouvert' then 1 when 'Reçu' then 2
+                               when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
+
+  - name: "RCS v2 · Devenir selon la taille de l'envoi"
+    tab: C · Réception
+    display: bar
+    row: 11
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Ce que deviennent les RCS selon le nombre de messages partis à la même minute.
+      Envoyé seul, un RCS a presque toujours un accusé. Dans les gros envois, près
+      d'un sur deux n'en a aucun : c'est l'accusé qui se perd, pas le message.
+      Depuis le 13 juillet 2026.
+    visualization:
+      card.title: "C7 · Selon le nombre de messages partis ensemble"
+      graph.dimensions: [Messages partis ensemble, Devenir]
+      graph.metrics: [RCS]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "part des RCS"
+      stackable.stack_type: normalized
+      series_settings:
+        Ouvert:
+          color: "#88BF4D"
+        Reçu:
+          color: "#509EE3"
+        Remis en SMS:
+          color: "#A7C7F2"
+          title: Arrivé en SMS
+        Sans accusé:
+          color: "#C9CED6"
+          title: Sans nouvelles
+        Non reçu:
+          color: "#EF8C8C"
+    sql: |
+      select taille_envoi as "Messages partis ensemble",
+             issue        as "Devenir",
+             count(*)     as "RCS"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+      group by taille_envoi, taille_envoi_rang, issue
+      order by taille_envoi_rang, case issue when 'Ouvert' then 1 when 'Reçu' then 2
+                               when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
+
+  - name: "RCS v2 · Devenir selon le telephone"
+    tab: C · Réception
+    display: bar
+    row: 11
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Ce que deviennent les RCS selon le type de téléphone, déduit des accusés. Les
+      téléphones sans RCS ont bien plus d'échecs déclarés ; c'est un maximum, une
+      partie arrive ensuite en SMS. Depuis le 13 juillet 2026.
+    visualization:
+      card.title: "C8 · Selon le téléphone du parent"
+      graph.dimensions: ["Téléphone", "Devenir"]
+      graph.metrics: ["RCS"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "part des RCS"
+      graph.y_axis.min: 0
+      stackable.stack_type: normalized
+      series_settings:
+        "Ouvert":
+          color: "#88BF4D"
+        "Reçu":
+          color: "#509EE3"
+        "Remis en SMS":
+          color: "#A7C7F2"
+          title: Arrivé en SMS
+        "Sans accusé":
+          color: "#C9CED6"
+          title: Sans nouvelles
+        "Non reçu":
+          color: "#EF8C8C"
+    sql: |
+      select iff(telephone_rang = 3, 'Sans RCS', telephone) as "Téléphone",
+             issue as "Devenir",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where is_rcs
+        and telephone_rang <= 3
+      group by telephone, telephone_rang, issue
+      order by telephone_rang, case issue when 'Ouvert' then 1 when 'Reçu' then 2
+                                       when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
+
+  - name: "Titre C Quels parents ne reçoivent pas le RCS ?"
+    tab: C · Réception
+    display: heading
+    row: 18
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Quels parents ne reçoivent pas le RCS ?"
+
+  - name: "RCS v2 · Telephones, detail"
+    tab: C · Réception
+    display: pie
+    row: 19
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Ce que le téléphone de chaque parent fait d'un RCS, déduit de tous les accusés
+      revenus. Lecture inconnue : le RCS arrive, mais le téléphone ne dit pas s'il
+      est lu, ou le parent n'ouvre rien. Parents à qui au moins 10 RCS ont été
+      envoyés depuis le 13 juillet 2026.
+    visualization:
+      card.title: "C9 · Téléphones des parents"
+      pie.dimension: Téléphone
+      pie.metric: Parents
+      pie.show_legend: true
+      pie.show_total: false
+      pie.percent_visibility: inside
+      pie.decimal_places: 0
+      pie.colors:
+        Ouvre des RCS: "#88BF4D"
+        Lecture inconnue: "#509EE3"
+        Sans RCS: "#F9D45C"
+        Indéterminé: "#C9CED6"
+    sql: |
+      select case telephone_rang when 1 then 'Ouvre des RCS'
+                                 when 2 then 'Lecture inconnue'
+                                 when 3 then 'Sans RCS'
+                                 else 'Indéterminé' end   as "Téléphone",
+             count(*)                                     as "Parents"
+      from analytics.rcs_parents
+      group by telephone_rang
+      order by telephone_rang
+
+  - name: "RCS v2 · Sans RCS par departement"
+    tab: C · Réception
+    display: bar
+    row: 19
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Part des parents dont le téléphone n'accepte pas le RCS. Départements d'au moins
+      100 parents. Les écarts de quelques points ne veulent rien dire.
+    visualization:
+      card.title: "C10 · Téléphones sans RCS, par département"
+      graph.dimensions: ["Département"]
+      graph.metrics: ["Sans RCS"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des parents"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Sans RCS":
+          color: "#F9D45C"
+    sql: |
+      select departement as "Département",
+             round(100.0 * count(distinct iff(telephone_rang = 3, parent_id, null))
+                   / count(distinct parent_id)) as "Sans RCS",
+             count(distinct parent_id) as "Parents"
+      from analytics.rcs_messages_detail
+      where telephone_rang is not null
+        and departement <> 'Inconnu'
+      group by 1
+      having count(distinct parent_id) >= 100
+      order by 2 desc
+
+  - name: "Titre C Combien n'arrivent pas, et pourquoi ?"
+    tab: C · Réception
+    display: heading
+    row: 26
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Combien n'arrivent pas, et pourquoi ?"
+
+  - name: "RCS v2 · Non recus par mois"
+    tab: C · Réception
+    display: bar
+    row: 27
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Sur cent messages partis dans le mois, combien sont déclarés en échec. Pour le
+      RCS c'est un maximum : une partie arrive ensuite en SMS. Juillet 2026 ne compte
+      les RCS qu'à partir du 13. Le mois en cours n'est pas tracé.
+    visualization:
+      card.title: "C11 · Messages non reçus"
+      graph.dimensions: [Mois]
+      graph.metrics: [SMS, RCS]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des messages du canal"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select mois_envoi as "Mois",
+             round(100.0 * count_if(not is_rcs and issue = 'Non reçu')
+                   / nullif(count_if(not is_rcs), 0), 1) as "SMS",
+             round(100.0 * count_if(is_rcs and issue = 'Non reçu')
+                   / nullif(count_if(is_rcs), 0), 1)     as "RCS"
+      from analytics.messages_rcs_sms
+      where mois_envoi >= '2026-07-01'
+        and not is_mois_en_cours
+        and (not is_rcs or is_accuses_exploitables)
+      group by 1
+      order by 1
+
+  - name: "RCS v2 · Motifs de non-reception"
+    tab: C · Réception
+    display: row
+    row: 27
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Motif donné par l'opérateur, 90 derniers jours. Téléphone injoignable : éteint
+      ou hors réseau. Délai de remise dépassé : le message a expiré avant d'arriver.
+      Les échecs sans motif ne sont pas comptés.
+    visualization:
+      card.title: "C12 · Pourquoi un RCS n'arrive pas"
+      graph.dimensions: [Motif]
+      graph.metrics: [RCS non reçus]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "RCS non reçus, 90 jours"
+      graph.show_values: true
+      series_settings:
+        RCS non reçus:
+          color: "#EF8C8C"
+    sql: |
+      select motif_echec as "Motif",
+             count(*)    as "RCS non reçus"
+      from analytics.messages_rcs_sms
+      where is_accuses_exploitables
+        and issue = 'Non reçu'
+        and motif_echec is not null
+        and jours_depuis_envoi between 1 and 90
+      group by 1
+      order by 2 desc
+
+  - name: "Titre D Les parents ouvrent-ils leurs RCS ?"
+    tab: D · Ouverture
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les parents ouvrent-ils leurs RCS ?"
+
+  - name: "RCS v2 · Ouverture par mois"
+    tab: D · Ouverture
+    display: bar
+    row: 1
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Sur cent RCS envoyés, combien sont ouverts. Le mois en cours n'est pas tracé.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D1 · Mois par mois"
+      graph.dimensions: ["Mois"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select mois_envoi as "Mois",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+        and not is_mois_en_cours
+      group by mois_envoi
+      having count(*) >= 200
+      order by mois_envoi
+
+  - name: "RCS v2 · Delai d ouverture"
+    tab: D · Ouverture
+    display: bar
+    row: 1
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Temps entre l'envoi et l'ouverture. Approximation : l'application ne garde pas
+      l'heure de lecture, on prend la dernière mise à jour du message. RCS ouverts,
+      depuis le 13 juillet 2026.
+    visualization:
+      card.title: "D2 · Au bout de combien de temps ?"
+      graph.dimensions: ["Délai"]
+      graph.metrics: ["Part"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des RCS ouverts"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Part":
+          color: "#88BF4D"
+    sql: |
+      select case when delai_ouverture_minutes < 10 then 'Moins de 10 min'
+                  when delai_ouverture_minutes < 60 then '10 min à 1 h'
+                  when delai_ouverture_minutes < 360 then '1 à 6 h'
+                  when delai_ouverture_minutes < 1440 then '6 à 24 h'
+                  when delai_ouverture_minutes < 10080 then '1 à 7 jours'
+                  else 'Plus de 7 jours' end as "Délai",
+             round(100.0 * ratio_to_report(count(*)) over ()) as "Part"
+      from analytics.rcs_messages_detail
+      where issue = 'Ouvert'
+      group by 1
+      order by min(delai_ouverture_minutes)
+
+  - name: "RCS v2 · Parents selon la part ouverte"
+    tab: D · Ouverture
+    display: bar
+    row: 8
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Parents selon la part de leurs RCS qu'ils ouvrent.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D3 · Combien ouvrent tout, combien presque rien ?"
+      graph.dimensions: ["Part des RCS ouverts"]
+      graph.metrics: ["Parents"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "parents"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Parents":
+          color: "#88BF4D"
+    sql: |
+      with parents as (
+          select parent_id,
+                 count_if(issue = 'Ouvert') / count(*) as part
+          from analytics.rcs_messages_detail
+          where telephone_rang = 1
+            and is_rcs
+          group by 1
+      )
+      select case when part < 0.25 then 'Moins d''un quart' when part < 0.5 then 'Un quart à la moitié'
+                  when part < 0.75 then 'La moitié à trois quarts' else 'Plus de trois quarts' end as "Part des RCS ouverts",
+             count(*) as "Parents"
+      from parents
+      group by 1
+      order by min(part)
+
+  - name: "RCS v2 · Ouverture selon le mois de programme"
+    tab: D · Ouverture
+    display: bar
+    row: 8
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      1 = premier mois de la cohorte. Dit si les parents se lassent. Les familles
+      désengagées ne sont plus là dans les derniers mois.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D4 · Au fil du programme"
+      graph.dimensions: ["Mois de programme"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select mois_de_programme as "Mois de programme",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+        and mois_de_programme between 1 and 12
+      group by mois_de_programme
+      having count(*) >= 200
+      order by mois_de_programme
+
+  - name: "Titre D Qu'est-ce qui fait ouvrir ?"
+    tab: D · Ouverture
+    display: heading
+    row: 15
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Qu'est-ce qui fait ouvrir ?"
+
+  - name: "RCS v2 · Ouverture selon le format"
+    tab: D · Ouverture
+    display: bar
+    row: 16
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Les textes longs ont le plus souvent une image. Ce ne sont pas les mêmes
+      messages.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D5 · Texte court ou long"
+      graph.dimensions: ["Format"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select format_message as "Format",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+      group by format_message
+      having count(*) >= 200
+      order by format_message
+
+  - name: "RCS v2 · Ouverture selon le lien"
+    tab: D · Ouverture
+    display: bar
+    row: 16
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Ce vers quoi le message renvoie.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D6 · Selon le lien"
+      graph.dimensions: ["Lien"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select lien as "Lien",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+      group by lien
+      having count(*) >= 200
+      order by lien
+
+  - name: "RCS v2 · Ouverture selon le jour"
+    tab: D · Ouverture
+    display: bar
+    row: 23
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Mardi, jeudi et samedi portent les envois du programme ; les autres jours, des
+      messages plus personnels, donc plus ouverts.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D7 · Selon le jour"
+      graph.dimensions: ["Jour"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select jour as "Jour",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+      group by jour, jour_rang
+      having count(*) >= 200
+      order by jour_rang
+
+  - name: "RCS v2 · Ouverture selon l heure"
+    tab: D · Ouverture
+    display: bar
+    row: 23
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Comparer surtout 12 h et 14 h : les autres heures portent des messages plus
+      personnels. Heures d'au moins 200 RCS.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D8 · Selon l'heure"
+      graph.dimensions: ["Heure"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select heure || ' h' as "Heure",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+      group by heure || ' h', heure
+      having count(*) >= 200
+      order by heure
+
+  - name: "RCS v2 · Ouverture par departement"
+    tab: D · Ouverture
+    display: bar
+    row: 30
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Départements d'au moins 1 000 RCS.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D9 · Selon le département"
+      graph.dimensions: ["Département"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select departement as "Département",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+        and departement <> 'Inconnu'
+      group by departement
+      having count(*) >= 1000
+      order by departement
+
+  - name: "RCS v2 · Ouverture selon le parent"
+    tab: D · Ouverture
+    display: bar
+    row: 30
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Le parent 1 est le parent principal dans l'application.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "D10 · Parent 1 ou parent 2"
+      graph.dimensions: ["Parent"]
+      graph.metrics: ["RCS ouverts"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de RCS ouverts"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "RCS ouverts":
+          color: "#88BF4D"
+    sql: |
+      select parent_rang as "Parent",
+             round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
+             count(*) as "RCS"
+      from analytics.rcs_messages_detail
+      where telephone_rang = 1
+        and is_rcs
+      group by parent_rang
+      having count(*) >= 200
+      order by parent_rang
+
+  - name: "Titre E Les vidéos"
+    tab: E · Réactions
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les vidéos"
+
+  - name: "RCS v2 · Entonnoir video"
+    tab: E · Réactions
+    display: bar
+    row: 1
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Pour 1 000 RCS avec vidéo : combien sont ouverts, combien sont suivis d'une
+      vidéo lancée dans les 7 jours, combien d'une vidéo vue au moins à moitié.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "E3 · De l'envoi à la vidéo regardée"
+      graph.dimensions: ["Étape"]
+      graph.metrics: ["Pour 1 000 RCS"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "pour 1 000 RCS envoyés"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Pour 1 000 RCS":
+          color: "#509EE3"
+    sql: |
+      with total as (
+          select count(*)                            as n,
+                 count_if(issue = 'Ouvert')          as ouverts,
+                 count_if(is_video_lancee)           as lancees,
+                 count_if(is_video_vue_moitie)       as moitie
+          from analytics.rcs_messages_detail
+          where is_message_video
+            and is_recul_video_complet
+            and telephone_rang = 1
+            and is_rcs
+      )
+      select 'Envoyés' as "Étape", 1000 as "Pour 1 000 RCS", 1 as "Rang" from total
+      union all
+      select 'Ouverts', round(1000 * ouverts / n), 2 from total
+      union all
+      select 'Vidéo lancée', round(1000 * lancees / n), 3 from total
+      union all
+      select 'Vue à moitié', round(1000 * moitie / n), 4 from total
+      order by 3
+
+  - name: "RCS v2 · Videos selon la lecture"
+    tab: E · Réactions
+    display: bar
+    row: 1
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Vidéos lancées pour 1 000 RCS, selon que le message a été ouvert. C'est un
+      constat : les parents qui ouvrent sont aussi les plus intéressés.
+      Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
+      juillet 2026.
+    visualization:
+      card.title: "E4 · Vidéos lancées, message ouvert ou non"
+      graph.dimensions: ["Message"]
+      graph.metrics: ["Vidéos lancées"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "pour 1 000 RCS"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Vidéos lancées":
+          color: "#509EE3"
+    sql: |
+      select iff(issue = 'Ouvert', 'Ouvert', 'Pas d''ouverture connue') as "Message",
+             round(1000 * count_if(is_video_lancee) / count(*)) as "Vidéos lancées"
+      from analytics.rcs_messages_detail
+      where is_message_video
+        and is_recul_video_complet
+        and telephone_rang = 1
+        and is_rcs
+      group by 1
+      order by 1
+
+  - name: "RCS v2 · Videos les plus lancees"
+    tab: E · Réactions
+    display: table
+    row: 8
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Vidéos envoyées au moins 200 fois en RCS depuis le 13 juillet 2026, de la plus à
+      la moins lancée. Le titre vient de l'appli vidéo ; il manque pour certaines.
+    visualization:
+      card.title: "E6 · Vidéos les plus lancées"
+      table.pivot: false
+    sql: |
+      select contenu as "Vidéo",
+             count(*) as "RCS envoyés",
+             round(1000 * count_if(is_video_lancee) / count(*)) as "Lancées pour 1 000",
+             round(100.0 * count_if(telephone_rang = 1 and issue = 'Ouvert')
+                   / nullif(count_if(telephone_rang = 1), 0)) as "% ouverts"
+      from analytics.rcs_messages_detail
+      where is_message_video
+        and is_recul_video_complet
+        and is_rcs
+      group by 1
+      having count(*) >= 200
+      order by 3 desc
+
+  - name: "Titre E Les rendez-vous"
+    tab: E · Réactions
+    display: heading
+    row: 15
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les rendez-vous"
+
+  - name: "RCS v2 · Rendez-vous par session"
+    tab: E · Réactions
+    display: bar
+    row: 16
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Le même tirage au sort qu'en A1, appel par appel, de juillet à début décembre
+      2026. Plus haut qu'en A1 : on compte ici les sessions d'appel terminées et
+      tous les rendez-vous, même pris après 7 jours. Au sein d'un appel, un écart de
+      moins de 5 points ne veut rien dire.
+    visualization:
+      card.title: "E7 · Rendez-vous pris, appel par appel"
+      graph.dimensions: ["Appel"]
+      graph.metrics: ["Invitation par SMS", "Invitation par RCS"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% de rendez-vous pris"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "Invitation par SMS":
+          color: "#C9CED6"
+        "Invitation par RCS":
+          color: "#509EE3"
+    sql: |
+      select 'Appel ' || session as "Appel",
+             round(100.0 * count_if(is_rdv_pris and bras = 'SMS') / nullif(count_if(bras = 'SMS'), 0)) as "Invitation par SMS",
+             round(100.0 * count_if(is_rdv_pris and bras = 'RCS') / nullif(count_if(bras = 'RCS'), 0)) as "Invitation par RCS"
+      from analytics.rcs_test_invitation
+      -- fin du tirage : au-dela, le bras SMS recoit du RCS
+      where date_debut_session < '2026-12-04'
+      group by session
+      order by session
+
+  - name: "Titre E Les réponses et les demandes d'arrêt"
+    tab: E · Réactions
+    display: heading
+    row: 23
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les réponses et les demandes d'arrêt"
+
+  - name: "RCS v2 · Reponses, un an plus tot"
+    tab: E · Réactions
+    display: bar
+    row: 24
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Messages écrits par les parents, pour 1 000 messages envoyés, hors STOP.
+      Chaque mois à côté du même mois un an plus tôt, parce que les réponses suivent
+      la saison. Le RCS n'est pas la seule chose qui a changé en un an.
+    visualization:
+      card.title: "E8 · Réponses des parents"
+      graph.dimensions: [Mois]
+      graph.metrics: [Un an plus tôt, Cette année]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "réponses pour 1 000 messages"
+      series_settings:
+        Un an plus tôt:
+          color: "#C9CED6"
+        Cette année:
+          color: "#509EE3"
+    sql: |
+      with mois as (
+          select mois,
+                 is_mois_en_cours,
+                 round(1000.0 * nb_reponses_hors_stop / nullif(nb_messages_envoyes, 0), 1) as reponses
+          from analytics.messages_reponses_mois
+      )
+      select actuel.mois        as "Mois",
+             precedent.reponses as "Un an plus tôt",
+             actuel.reponses    as "Cette année"
+      from mois as actuel
+      inner join mois as precedent
+          on precedent.mois = dateadd(month, -12, actuel.mois)
+      where not actuel.is_mois_en_cours
+      qualify row_number() over (order by actuel.mois desc) <= 12
+      order by 1
+
+  - name: "RCS v2 · Reponses selon le fil"
+    tab: E · Réactions
+    display: bar
+    row: 24
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Messages écrits par les parents, hors STOP, selon l'endroit où ils ont
+      répondu. Le fil RCS n'est distingué que depuis juillet 2026. Le mois en cours
+      n'est pas tracé.
+    visualization:
+      card.title: "E9 · Réponses dans le fil SMS ou RCS"
+      graph.dimensions: ["Mois"]
+      graph.metrics: ["SMS", "RCS"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "réponses dans le mois"
+      graph.y_axis.min: 0
+      stackable.stack_type: stacked
+      series_settings:
+        "SMS":
+          color: "#C9CED6"
+        "RCS":
+          color: "#509EE3"
+    sql: |
+      select mois as "Mois",
+             nb_reponses_hors_stop - nb_reponses_rcs as "SMS",
+             nb_reponses_rcs as "RCS"
+      from analytics.messages_reponses_mois
+      where not is_mois_en_cours
+        and mois >= '2026-01-01'
+      order by 1
+
+  - name: "RCS v2 · Parents qui repondent"
+    tab: E · Réactions
+    display: bar
+    row: 31
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Sur cent parents contactés dans le mois, combien ont écrit au moins un message,
+      STOP compris. Le mois en cours n'est pas tracé.
+    visualization:
+      card.title: "E10 · Parents qui écrivent chaque mois"
+      graph.dimensions: ["Mois"]
+      graph.metrics: ["Parents qui écrivent"]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% des parents contactés"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Parents qui écrivent":
+          color: "#509EE3"
+    sql: |
+      select mois as "Mois",
+             round(100.0 * nb_parents_repondants / nullif(nb_parents_destinataires, 0), 1) as "Parents qui écrivent"
+      from analytics.messages_reponses_mois
+      where not is_mois_en_cours
+        and mois >= '2026-01-01'
+      order by 1
+
+  - name: "RCS v2 · Demandes d'arret"
+    tab: E · Réactions
+    display: bar
+    row: 31
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Nombre de STOP reçus chaque mois. Ils sont peu nombreux : une variation de
+      quelques STOP ne veut rien dire. Un STOP écrit dans un fil RCS n'est enregistré
+      comme tel que depuis décembre 2026. Le mois en cours n'est pas tracé.
+    visualization:
+      card.title: "E11 · Demandes d'arrêt (STOP)"
+      graph.dimensions: [Mois]
+      graph.metrics: [STOP]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "STOP reçus dans le mois"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        STOP:
+          color: "#EF8C8C"
+    sql: |
+      select mois    as "Mois",
+             nb_stop as "STOP"
+      from analytics.messages_reponses_mois
+      where not is_mois_en_cours
+        and mois >= '2026-01-01'
+      order by 1
+
+  - name: "Titre F Les appels ont-ils changé avec le RCS ?"
+    tab: F · Appels
+    display: heading
+    row: 0
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les appels ont-ils changé avec le RCS ?"
+
+  - name: "RCS v2 · Cohortes, RCS et appels"
+    tab: F · Appels
+    display: combo
+    row: 1
+    col: 0
+    size_x: 24
+    size_y: 8
+    description: >
+      Pour les cohortes démarrées chaque mois : la part de RCS dans leurs messages
+      (barres), leur part d'appels OK à la session 0 et leur part de familles en KO
+      aux sessions 0 et 1 (courbes). Seule la session 0 est comptée, pour comparer
+      des cohortes au même stade. La carte montre si quelque chose a bougé, pas
+      pourquoi : la saison et les accompagnantes changent aussi.
+    visualization:
+      card.title: "F1 · Cohorte après cohorte"
+      graph.dimensions: [Cohortes démarrées en]
+      graph.metrics: [Part de RCS, "Appels OK, session 0", Familles en double KO]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "%"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      series_settings:
+        Part de RCS:
+          color: "#A7C7F2"
+          display: bar
+        "Appels OK, session 0":
+          color: "#88BF4D"
+          display: line
+        Familles en double KO:
+          color: "#EF8C8C"
+          display: line
+    sql: |
+      with session_0 as (
+          select date_trunc('month', date_debut_cohorte)::date        as mois,
+                 round(100.0 * count_if(is_appel_ok) / count(*))      as appels_ok
+          from analytics.rcs_familles_sessions
+          where session = 0
+          group by 1
+      )
+      select rcs_cohortes.mois_debut_cohorte                               as "Cohortes démarrées en",
+             round(100.0 * sum(nb_rcs) / nullif(sum(nb_messages), 0))      as "Part de RCS",
+             max(session_0.appels_ok)                                      as "Appels OK, session 0",
+             round(100.0 * sum(nb_familles_double_ko)
+                   / nullif(sum(nb_familles_sessions_0_et_1), 0))          as "Familles en double KO"
+      from analytics.rcs_cohortes
+      left join session_0
+          on session_0.mois = rcs_cohortes.mois_debut_cohorte
+      group by 1
+      order by 1
+
+  - name: "RCS v2 · Appels OK, tirage au sort"
+    tab: F · Appels
+    display: bar
+    row: 9
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Part d'appels OK selon que l'invitation au rendez-vous est partie par RCS ou par
+      SMS, au hasard, de juillet à début décembre 2026. Tous téléphones. Un écart de
+      moins de 3 points ne se distingue pas du hasard.
+    visualization:
+      card.title: "F2 · Appels OK selon l'invitation reçue"
+      graph.dimensions: [Envoi, Canal]
+      graph.metrics: [Appels OK]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% d'appels OK"
+      stackable.stack_type: stacked
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      graph.show_stack_values: total
+      series_settings:
+        SMS:
+          color: "#C9CED6"
+        RCS:
+          color: "#509EE3"
+    sql: |
+      select 'Invitation par ' || bras                          as "Envoi",
+             bras                                               as "Canal",
+             round(100.0 * count_if(is_appel_ok) / count(*))    as "Appels OK"
+      from analytics.rcs_test_invitation
+      -- fin du tirage : au-dela, le bras SMS recoit du RCS
+      where date_debut_session < '2026-12-04'
+      group by 1, 2
+      order by 2 desc
+
+  - name: "RCS v2 · Appels OK selon le telephone"
+    tab: F · Appels
+    display: bar
+    row: 9
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Part d'appels OK selon le téléphone de la famille. C'est un constat entre
+      familles différentes. Appels depuis le 10 août 2026.
+    visualization:
+      card.title: "F3 · Appels OK selon le téléphone"
+      graph.dimensions: ["Téléphone"]
+      graph.metrics: ["Appels OK"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% d'appels OK"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "Appels OK":
+          color: "#88BF4D"
+    sql: |
+      with telephones as (
+          select messages_rcs_sms.family_id, min(rcs_parents.telephone_rang) as rang
+          from analytics.messages_rcs_sms
+          inner join analytics.rcs_parents
+              on rcs_parents.parent_id = messages_rcs_sms.parent_id
+          where is_accuses_exploitables
+          group by 1
+      )
+      select case rang when 1 then 'Ouvre des RCS' when 2 then 'Lecture inconnue' else 'Sans RCS' end as "Téléphone",
+             round(100.0 * count_if(is_appel_ok) / count(*)) as "Appels OK",
+             count(*) as "Appels"
+      from analytics.rcs_familles_sessions
+      inner join telephones
+          on telephones.family_id = rcs_familles_sessions.family_id
+      where date_debut_session >= '2026-08-10'
+        and rang <= 3
+      group by rang
+      order by rang
+
+  - name: "Titre F Les familles qui lisent sont-elles plus présentes ?"
+    tab: F · Appels
+    display: heading
+    row: 16
+    col: 0
+    size_x: 24
+    size_y: 1
+    text: "Les familles qui lisent sont-elles plus présentes ?"
+
+  - name: "RCS v2 · Appels OK selon la lecture"
+    tab: F · Appels
+    display: bar
+    row: 17
+    col: 0
+    size_x: 12
+    size_y: 7
+    description: >
+      Part d'appels OK selon les RCS ouverts dans les 28 jours avant l'appel. C'est un
+      constat, pas un effet : une famille qui ouvre ses messages est plus disponible,
+      et décroche plus, RCS ou pas. Seulement les parents dont le téléphone dit si le
+      message est lu. Appels depuis le 10 août 2026.
+    visualization:
+      card.title: "F4 · Appels OK selon la lecture des RCS"
+      graph.dimensions: [Lecture des RCS]
+      graph.metrics: [Appels OK]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% d'appels OK"
+      graph.y_axis.auto_range: false
+      graph.y_axis.min: 0
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        Appels OK:
+          color: "#88BF4D"
+    sql: |
+      select lecture_rcs                                         as "Lecture des RCS",
+             round(100.0 * count_if(is_appel_ok) / count(*))     as "Appels OK",
+             count(*)                                            as "Appels"
+      from analytics.rcs_familles_sessions
+      where is_lecture_mesurable
+      group by 1
+      order by case lecture_rcs when 'Aucun RCS ouvert' then 1
+                                when 'Moins de la moitié ouverts' then 2 else 3 end
+
+  - name: "RCS v2 · Rendez-vous selon la lecture"
+    tab: F · Appels
+    display: bar
+    row: 17
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Part d'appels avec rendez-vous, selon les RCS ouverts dans les 28 jours avant.
+      C'est un constat, pas un effet : ces familles sont plus disponibles. Appels
+      depuis le 10 août 2026.
+    visualization:
+      card.title: "F5 · Rendez-vous pris selon la lecture des RCS"
+      graph.dimensions: ["Lecture des RCS"]
+      graph.metrics: ["Rendez-vous pris"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "% d'appels avec rendez-vous"
+      graph.y_axis.min: 0
+      graph.y_axis.auto_range: false
+      graph.y_axis.max: 100
+      graph.show_values: true
+      series_settings:
+        "Rendez-vous pris":
+          color: "#509EE3"
+    sql: |
+      select lecture_rcs as "Lecture des RCS",
+             round(100.0 * count_if(is_rdv_pris) / count(*)) as "Rendez-vous pris",
+             count(*) as "Appels"
+      from analytics.rcs_familles_sessions
+      where is_lecture_mesurable
+      group by 1
+      order by case lecture_rcs when 'Aucun RCS ouvert' then 1
+                                when 'Moins de la moitié ouverts' then 2 else 3 end

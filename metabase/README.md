@@ -172,6 +172,7 @@ clause que Metabase générerait.
 | `suivi_projet_v2.yml` | `Claude/Suivi de projet v2` | [124](https://metabase.1001mots.org/dashboard/124) | Le même après les retours du métier : enfants inscrits face à l'engagement partenaire, financeurs et règles du métier. Remplacera le 120 |
 | `sources_a_relancer.yml` | `Claude/Sources a relancer` | [122](https://metabase.1001mots.org/dashboard/122) | Les sources d'inscription inactives ou en baisse, et à qui écrire |
 | `rcs.yml` | `Claude/RCS` | [125](https://metabase.1001mots.org/dashboard/125) | Le RCS dans le programme : déploiement, réception, clics et réponses, et ce qui a bougé — ou pas — côté appels |
+| `rcs_v2.yml` | `Claude/RCS v2` | [129](https://metabase.1001mots.org/dashboard/129) | L'essentiel en une page (envois, réception, conversion face au SMS), un onglet SMS contre RCS à périmètre égal (façon test A/B), puis cinq onglets exhaustifs aux cartes numérotées, en attente de tri |
 | `qualite_appels.yml` | `Claude/Qualite des appels` | [127](https://metabase.1001mots.org/dashboard/127) | La coordinatrice : les appels à améliorer, les excellents et ceux mis à part, d'après la grille qualité. Remplace l'onglet V2 du 111, fait à la main et laissé intact |
 | `questionnaires_parents.yml` | `Claude/Questionnaires parents` | [128](https://metabase.1001mots.org/dashboard/128) | Part des familles qui répondent au questionnaire initial et à celui de mi-parcours, par département : combien de parents répondraient à des questions de pratiques parentales |
 

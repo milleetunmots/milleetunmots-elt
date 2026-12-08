@@ -389,7 +389,9 @@ def applique(spec, mb, collection_id, base_id, champs, connues):
                           "visualization_settings": carte.get("card_settings", {}) or {}})
 
     charge = {"dashcards": dashcards, "parameters": parametres}
-    if onglets:
+    # Une spec qui n'a plus d'onglets doit retirer ceux du dashboard : sans la
+    # liste vide, Metabase les garde et les cartes n'appartiennent a aucun.
+    if onglets or actuel.get("tabs"):
         charge["tabs"] = onglets
     mb.appel("PUT", "/api/dashboard/%d" % did, charge)
     return did

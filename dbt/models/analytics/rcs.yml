@@ -1,7 +1,7 @@
 version: 2
 
-# Les sept vues du dashboard « Le RCS dans le programme »
-# (metabase/dashboards/rcs.yml). Définitions et limites de la mesure :
+# Les vues des dashboards « Le RCS dans le programme » et sa v2
+# (metabase/dashboards/rcs.yml et rcs_v2.yml). Définitions et limites de la mesure :
 # fact.messages_envoyes ; mesure de l'intérêt des familles : fact.messages_videos.
 
 models:
@@ -166,3 +166,54 @@ models:
         description: >
           Familles en KO aux sessions 0 et 1, parmi celles dont les deux statuts
           sont renseignés (nb_familles_sessions_0_et_1).
+
+  - name: rcs_conversions
+    description: >
+      Le RCS convertit-il mieux que le SMS : une ligne par demande faite à un
+      parent (prendre rendez-vous, remplir le questionnaire initial, choisir le
+      thème), avec le canal et si le geste a suivi. Seul le rendez-vous est tiré
+      au sort ; les deux autres sont un avant / après le 3 décembre 2026.
+    columns:
+      - name: geste
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Rendez-vous', 'Questionnaire', 'Thème']
+      - name: canal
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['RCS', 'SMS']
+      - name: is_converti
+        tests:
+          - not_null
+
+  - name: rcs_comparaisons
+    description: >
+      SMS contre RCS à périmètre égal, façon test A/B : une ligne par
+      comparaison, avec les deux taux, l'écart, son intervalle à 95 % et un
+      verdict. Comparaisons closes au 30 novembre 2026.
+    columns:
+      - name: code
+        tests:
+          - unique
+          - not_null
+      - name: methode
+        tests:
+          - accepted_values:
+              values: ['Tirage au sort', 'Avant / après']
+      - name: verdict
+        tests:
+          - accepted_values:
+              values: ['Le RCS fait mieux', 'Le SMS fait mieux', "Pas d''écart net", 'Pas assez de données']
+
+  - name: rcs_messages_detail
+    description: >
+      Une ligne par message du programme parti depuis le 13 juillet 2026, avec
+      tous les axes d'analyse des onglets de détail du dashboard RCS v2 : format,
+      heure, jour, téléphone, département, mois de programme, ouverture, vidéo.
+    columns:
+      - name: message_id
+        tests:
+          - unique
+          - not_null

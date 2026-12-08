@@ -175,5 +175,6 @@ correspondre à personne.
 | `suivi_projet_v2.yml` | `Claude/Suivi de projet v2` | [124](https://metabase.1001mots.org/dashboard/124) |
 | `sources_a_relancer.yml` | `Claude/Sources a relancer` | [122](https://metabase.1001mots.org/dashboard/122) |
 | `rcs.yml` | `Claude/RCS` | [125](https://metabase.1001mots.org/dashboard/125) |
+| `rcs_v2.yml` | `Claude/RCS v2` | [129](https://metabase.1001mots.org/dashboard/129) |
 | `qualite_appels.yml` | `Claude/Qualite des appels` | [127](https://metabase.1001mots.org/dashboard/127) |
 | `questionnaires_parents.yml` | `Claude/Questionnaires parents` | [128](https://metabase.1001mots.org/dashboard/128) |

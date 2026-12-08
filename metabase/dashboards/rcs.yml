@@ -1,9 +1,9 @@
 # Le RCS dans le programme : ou il en est, ce que deviennent les messages, et
 # ce qu'on peut -- et ne peut pas -- dire de ce qu'il change pour les familles.
 #
-# OU VIVENT LES REGLES. Pas ici. Les cartes lisent sept vues analytics.* :
+# OU VIVENT LES REGLES. Pas ici. Les cartes lisent six vues analytics.* :
 # messages_rcs_sms (un message par ligne), rcs_parents (un parent par ligne),
-# rcs_videos_contenus, rcs_test_invitation, messages_reponses_mois,
+# rcs_test_invitation, messages_reponses_mois,
 # rcs_familles_sessions et rcs_cohortes. Definitions et limites de la mesure
 # sont en tete de fact.messages_envoyes (reception) et de fact.messages_videos
 # (interet des familles).
@@ -12,8 +12,7 @@
 # sur deux ; un parent sur six a un telephone qui ne le recoit pas et le lit en
 # SMS ; pres d'un RCS sur deux n'a aucun accuse, parce que l'accuse de livraison
 # se perd dans les gros envois, pas parce que le message n'arrive pas. Cote
-# engagement : a contenu egal, un message passe en RCS fait lancer plus de
-# videos qu'un an plus tot en SMS (pas un tirage au sort) ; l'invitation au
+# engagement : l'invitation au
 # rendez-vous, elle tiree au sort, ne fait ni mieux ni moins bien en RCS ; et
 # ni les reponses, ni les STOP, ni les appels n'ont bouge.
 #
@@ -32,8 +31,9 @@
 # reste en SMS ne sont pas les memes messages, et en 2026 les contenus restes
 # en SMS sont les plus regardes : mois par mois, le RCS parait faire MOINS bien
 # (3 a 4 % de videos lancees contre 4 a 7 %). Ne pas afficher cette comparaison
-# brute. La carte « Mêmes contenus, un an plus tard » compare chaque contenu a
-# lui-meme, avec les contenus restes en SMS pour temoin.
+# brute. La carte « Mêmes contenus, un an plus tard » a ete retiree le 2026-12-08 :
+# sa hausse avait commence avant tout RCS. Ne pas la remettre ; la comparaison a
+# perimetre egal est dans analytics.rcs_comparaisons (dashboard 129, onglet A).
 #
 # IL N'Y A PAS DE GROUPE TEMOIN, SAUF UN. Le canal depend du message (image ->
 # carte RCS, texte court -> RCS simple, le reste en SMS), pas de la famille :
@@ -420,7 +420,7 @@ cards:
       pie.metric: Parents
       pie.show_legend: true
       pie.show_total: true
-      pie.percent_visibility: legend
+      pie.percent_visibility: inside
       pie.decimal_places: 0
       pie.colors:
         RCS, lecture visible: "#88BF4D"
@@ -508,56 +508,10 @@ cards:
 
   # ------------------------------------------------------------- Engagement
 
-  - name: RCS · Videos lancees, memes contenus
-    tab: Engagement
-    display: bar
-    row: 0
-    col: 0
-    size_x: 24
-    size_y: 9
-    description: >
-      Sur cent messages contenant un lien vers une video, combien sont suivis,
-      dans les 7 jours, d'une video lancee par la famille dans l'appli. Chaque
-      contenu est compare a lui-meme, a la meme saison, un an plus tot, quand
-      tout partait en SMS. A gauche, les contenus passes en RCS depuis ; a
-      droite, ceux restes en SMS, qui servent de temoin : ils disent ce qui a
-      change en un an sans le RCS. Rapporte au temoin, le passage au RCS
-      multiplie les videos lancees par 2,0 d'avril a juillet (entre 1,6 et 2,6)
-      et par 1,5 d'aout a octobre (entre 1,2 et 1,8). Ce n'est pas un tirage au
-      sort : en passant en RCS ces contenus ont aussi gagne une image, parfois
-      un texte retouche, et les familles ne sont pas les memes. Ne pas comparer
-      les deux groupes entre eux : ce ne sont pas les memes contenus. Contenus
-      envoyes au moins 50 fois chaque annee.
-    visualization:
-      card.title: Mêmes contenus, un an plus tard
-      graph.dimensions: [Contenus]
-      graph.metrics: ["Un an plus tot, en SMS", En 2026]
-      graph.x_axis.scale: ordinal
-      graph.x_axis.title_text: ""
-      graph.y_axis.title_text: "% des messages suivis d'une vidéo lancée"
-      graph.y_axis.min: 0
-      graph.show_values: true
-      series_settings:
-        "Un an plus tot, en SMS":
-          color: "#C9CED6"
-          title: Un an plus tôt, en SMS
-        En 2026:
-          color: "#509EE3"
-          title: En 2026
-    sql: |
-      select groupe || ' · ' || saison                                             as "Contenus",
-             round(100.0 * sum(nb_videos_attendues_2026) / sum(nb_messages_2026), 1) as "Un an plus tot, en SMS",
-             round(100.0 * sum(nb_videos_2026) / sum(nb_messages_2026), 1)          as "En 2026",
-             count(*)                                                              as "Contenus compares",
-             sum(nb_messages_2026)                                                 as "Messages en 2026"
-      from analytics.rcs_videos_contenus
-      group by groupe, saison, groupe_rang, saison_rang
-      order by groupe_rang, saison_rang
-
   - name: RCS · Invitation au rendez-vous, tirage au sort
     tab: Engagement
     display: bar
-    row: 9
+    row: 0
     col: 0
     size_x: 12
     size_y: 7
@@ -612,7 +566,7 @@ cards:
   - name: RCS · Reponses des parents
     tab: Engagement
     display: line
-    row: 9
+    row: 0
     col: 12
     size_x: 12
     size_y: 7

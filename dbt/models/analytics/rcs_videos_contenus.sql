@@ -37,6 +37,10 @@
 -- multiplie les videos lancees par 2,0 [1,6 ; 2,6] puis par 1,5 [1,2 ; 1,8]
 -- (intervalles a 95 %, reechantillonnage des contenus). Le resultat tient avec
 -- une fenetre de 3 jours et avec « video vue a moitie ».
+-- CORRECTION DU 2026-12-08 : CETTE HAUSSE N'EST PAS ATTRIBUABLE AU RCS. Les memes
+-- contenus etaient deja en hausse de janvier a mi-mars 2026, avant tout RCS
+-- (x 1,34, temoin x 1,19), et 2025 etait une annee basse pour eux (x 0,69 contre
+-- 2024). Juste avant / juste apres le passage : aucun ecart (rcs_comparaisons).
 -- CE N'EST PAS UN TIRAGE AU SORT : les contenus passes en RCS ont aussi gagne
 -- une image, parfois un texte retouche, et ce sont d'autres familles. Un
 -- second montage va dans le meme sens, sans conclure seul : depuis juillet
