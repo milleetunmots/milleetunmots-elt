@@ -96,6 +96,12 @@ filters:
     display_name: Origine de la mission
     type: string/=
     dimension: FACT.AIRCALL_ANALYSIS.SEGMENTATION_ORIGINE_PM
+  # « Contient » et non « egal » : on y colle le lien d'ecoute Aircall entier ou
+  # son seul numero. Cherche dans les listes, donc parmi les appels notes.
+  - slug: lien
+    display_name: Lien d'écoute
+    type: string/contains
+    dimension: FACT.AIRCALL_ANALYSIS.ASSET_URL
 
 cards:
 
@@ -106,7 +112,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 16
-    filters: [accompagnante, cohorte, session, date, origine_pm]
+    filters: [accompagnante, cohorte, session, date, origine_pm, lien]
     description: >
       Appels aux flags « à améliorer » et « moyen », du score le plus bas au
       plus haut : commencer par le haut de la liste. La colonne Flag distingue
@@ -195,6 +201,7 @@ cards:
         [[and {{session}}]]
         [[and {{date}}]]
         [[and {{origine_pm}}]]
+        [[and {{lien}}]]
       order by segmentation_score_pct, date_call_started desc
 
   - name: Qualite · Appels excellents
@@ -204,7 +211,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 16
-    filters: [accompagnante, cohorte, session, date, origine_pm]
+    filters: [accompagnante, cohorte, session, date, origine_pm, lien]
     description: >
       Appels au flag « excellent » : 75 % du score maximum ou plus, avec des
       pratiques creusées et une mission qui n'est pas dictée. Du score le plus
@@ -292,6 +299,7 @@ cards:
         [[and {{session}}]]
         [[and {{date}}]]
         [[and {{origine_pm}}]]
+        [[and {{lien}}]]
       order by segmentation_score_pct desc, date_call_started desc
 
   - name: Qualite · Appels mis a part
@@ -301,7 +309,7 @@ cards:
     col: 0
     size_x: 24
     size_y: 16
-    filters: [accompagnante, cohorte, session, date, origine_pm]
+    filters: [accompagnante, cohorte, session, date, origine_pm, lien]
     description: >
       Appels que la grille ne range ni dans les bons ni dans les mauvais :
       « incomplet » quand un morceau de l'entretien manque, « pratiques
@@ -390,6 +398,7 @@ cards:
         [[and {{session}}]]
         [[and {{date}}]]
         [[and {{origine_pm}}]]
+        [[and {{lien}}]]
       order by segmentation_flag, date_call_started desc
 
   - name: Legende 1
