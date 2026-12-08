@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Ce que les parents repondent aux messages du programme, mois par mois,
 -- depuis janvier 2025 : reponses ecrites et demandes d'arret (STOP), face au

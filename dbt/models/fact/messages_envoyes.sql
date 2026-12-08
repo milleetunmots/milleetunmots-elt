@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Une ligne par message envoye par l'application a un parent, SMS ou RCS :
 -- par quel canal il est parti et ce qu'il est devenu. Messages a venir compris
@@ -106,9 +106,10 @@
 -- restent visibles. Le perimetre des dashboards est pose dans
 -- analytics.messages_rcs_sms.
 --
--- VUE, ET A PASSER EN TABLE UNE FOIS POUSSEE : tant que le modele n'est pas
--- dans le run nocturne, une table perimerait en silence. Elle recalcule donc
--- tout l'historique a chaque lecture.
+-- TABLE depuis le 2026-12-08, comme les modeles RCS lus par les dashboards 125 et
+-- 129 : reconstruite par le run de nuit, du lundi au vendredi. Les chiffres
+-- s'arretent donc a la derniere nuit, et les messages du vendredi au dimanche
+-- n'apparaissent que le lundi. En vue, un onglet mettait jusqu'a 50 secondes.
 
 with chargement as (
     -- jusqu'a quand la table des messages est a jour dans l'entrepot

@@ -64,9 +64,8 @@
 # ANALYTICS.MESSAGES_RCS_SMS soit dans le catalogue Metabase, qui se
 # synchronise chaque jour a 08:00 UTC. A ajouter ensuite, sur COHORTE.
 #
-# LES VUES RECALCULENT TOUT A CHAQUE OUVERTURE (3 a 8 secondes par carte) :
-# fact.messages_envoyes est une vue tant qu'elle n'est pas poussee, pour ne pas
-# perimer hors du run nocturne. A passer en table ensuite.
+# LES CHIFFRES DATENT DE LA DERNIERE NUIT : les modeles lourds sont des tables
+# depuis le 2026-12-08 (voir fact.messages_envoyes).
 
 name: Le RCS dans le programme
 description: >

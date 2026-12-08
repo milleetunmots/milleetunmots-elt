@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Une ligne par message du programme parti depuis le 13 juillet 2026, SMS ou
 -- RCS, avec tous les axes d'analyse. Sert les onglets de detail du dashboard

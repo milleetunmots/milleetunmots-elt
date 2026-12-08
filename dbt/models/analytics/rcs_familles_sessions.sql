@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Une ligne par famille et par session d'appel terminee dont le statut est
 -- renseigne, avec ce que la famille a fait des RCS recus dans les 28 jours

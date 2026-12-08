@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- La source des cartes du dashboard « Le RCS dans le programme » : une ligne
 -- par message du programme deja parti, SMS ou RCS, depuis janvier 2025.

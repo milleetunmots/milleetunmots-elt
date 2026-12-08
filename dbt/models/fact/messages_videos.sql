@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Une ligne par message du programme dont le lien mene a une video de l'appli
 -- video, avec ce que la famille en a fait dans les 7 jours : appli ouverte sur

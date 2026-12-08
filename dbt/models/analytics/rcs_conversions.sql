@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Le RCS convertit-il mieux que le SMS ? Une ligne par demande faite a un
 -- parent, avec le canal et si le geste demande a suivi. Sert le dashboard « Le

@@ -1,4 +1,4 @@
-{{ config(materialized='view') }}
+{{ config(materialized='table') }}
 
 -- Une ligne par parent ayant recu au moins 10 RCS depuis le 13 juillet 2026 :
 -- ce que son telephone fait d'un RCS, deduit des accuses revenus pour
