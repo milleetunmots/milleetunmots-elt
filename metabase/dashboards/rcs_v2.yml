@@ -67,6 +67,10 @@
 # fragile est C : d'apres l'utilisateur (2026-12-29), les statuts manquants venaient
 # d'un bug cote 1001 mots, en cours de reglement -- les « sans accuse » ont bien
 # disparu le 10 decembre, les « non recu » pas encore au 28. A relire en janvier.
+# « SANS NOUVELLES » = ARRIVE, ACCUSE PERDU (controle du 2026-12-29, carte C14) :
+# liens suivis et videos lancees au niveau des « recu », en SMS comme en RCS ;
+# exception, les telephones sans RCS (melange). Les « non recu » RCS de decembre
+# sont de vraies pertes (aucun lien charge).
 # (echecs RCS de decembre, 9 a 14 sur 100 contre 4 en SMS, surtout
 # « incident chez l'operateur », deux fois plus sur les textes longs) : une partie
 # etait cachee dans les « sans accuse » jusqu'au correctif de debut decembre, la
@@ -1236,8 +1240,9 @@ cards:
     size_x: 5
     size_y: 3
     description: >
-      Partis, mais aucun accusé n'est revenu. Cela ne veut pas dire non reçus :
-      l'accusé se perd dans les gros envois.
+      Partis, mais aucun accusé n'est revenu. Presque tous sont arrivés : les
+      familles y réagissent comme à un message reçu (C14). Exception : les
+      téléphones sans RCS, où une partie n'arrive pas.
       Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
     visualization:
       card.title: "C4 · Sans nouvelles"
@@ -1263,7 +1268,8 @@ cards:
     size_x: 4
     size_y: 3
     description: >
-      Déclarés en échec. C'est un maximum : une partie arrive ensuite en SMS.
+      Déclarés en échec, et réellement non arrivés : en décembre 2026, aucun de leurs
+      liens n'a été chargé et les familles ne réagissent presque pas (C14).
       Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
     visualization:
       card.title: "C5 · Non reçus"
@@ -1592,27 +1598,28 @@ cards:
       order by 2 desc
 
 
-  - name: "Titre C Et les SMS ?"
+  - name: "Titre C Sans nouvelles"
     tab: C · Réception
     display: heading
     row: 34
     col: 0
     size_x: 24
     size_y: 1
-    text: "Et les SMS ?"
+    text: "Sans nouvelles : arrivés ou non ?"
 
   - name: "RCS v2 · Devenir des SMS par mois"
     tab: C · Réception
     display: bar
     row: 35
     col: 0
-    size_x: 24
+    size_x: 12
     size_y: 7
     description: >
       Ce que deviennent les SMS du programme, mois par mois. Un SMS n'a pas
       d'accusé de lecture : Reçu = accusé de réception revenu ; Sans nouvelles =
-      parti, aucun accusé revenu ; Non reçu = échec déclaré. Les accusés des SMS se
-      perdaient déjà avant le RCS. Le mois en cours est tracé, encore incomplet.
+      parti, aucun accusé revenu ; Non reçu = échec déclaré. Les SMS sans nouvelles
+      sont presque tous arrivés : c'est l'accusé qui se perd, et il se perdait déjà
+      avant le RCS. La vraie perte, ce sont les non reçus. Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "C13 · Que devient un SMS ?"
       graph.dimensions: [Mois, Devenir]
@@ -1642,18 +1649,60 @@ cards:
       group by 1, 2
       order by 1, case issue when 'Reçu' then 1 when 'Sans accusé' then 2 else 3 end
 
+  - name: "RCS v2 · Reactions selon le devenir"
+    tab: C · Réception
+    display: bar
+    row: 35
+    col: 12
+    size_x: 12
+    size_y: 7
+    description: >
+      Pour 1 000 messages avec vidéo, combien de liens sont suivis jusqu'à l'appli
+      vidéo dans les 7 jours, selon ce qu'est devenu le message. Un message sans
+      nouvelles fait réagir presque autant qu'un message reçu : il est arrivé, c'est
+      son accusé qui s'est perdu. Un message non reçu ne fait presque pas réagir
+      (jamais zéro : l'autre parent a pu recevoir le sien). Depuis le 13 juillet 2026.
+    visualization:
+      card.title: "C14 · Liens suivis selon le devenir"
+      graph.dimensions: [Devenir, Canal]
+      graph.metrics: ["Liens suivis pour 1 000"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "liens suivis pour 1 000 messages"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        SMS:
+          color: "#C9CED3"
+        RCS:
+          color: "#509EE3"
+    filters: [periode]
+    sql: |
+      select decode(issue, 'Sans accusé', 'Sans nouvelles', 'Remis en SMS', 'Arrivé en SMS', issue) as "Devenir",
+             canal as "Canal",
+             round(1000 * count_if(is_page_video_ouverte) / count(*)) as "Liens suivis pour 1 000"
+      from analytics.rcs_messages_detail
+      where is_message_video
+        and is_recul_video_complet
+        [[and {{periode}}]]
+      group by issue, canal
+      having count(*) >= 200
+      order by case issue when 'Ouvert' then 1 when 'Reçu' then 2 when 'Remis en SMS' then 3
+                          when 'Sans accusé' then 4 else 5 end, canal desc
+
   - name: "Ce qu'on en retient C"
     tab: C · Réception
     display: text
     row: 42
     col: 0
     size_x: 24
-    size_y: 8
+    size_y: 9
     text: |
       **Ce qu'on peut faire**
 
-      - **Vérifier en janvier que les RCS non reçus baissent** : le bug qui perdait les statuts est corrigé depuis le 10 décembre (« sans nouvelles » : de 4 sur 10 à 1 sur 100). Au 28 décembre, 8 à 17 RCS sur 100 restent déclarés non reçus chaque jour, contre 4 SMS sur 100, surtout pour « incident chez l'opérateur ».
-      - **Faire corriger aussi les accusés perdus des SMS** : le sujet existait avant le RCS. En 2025, 5 à 6 SMS sur 10 restaient sans nouvelles ; il en reste 1 sur 10 en décembre 2026, alors que les RCS sont à 1 sur 100.
+      - **Vérifier en janvier que les RCS non reçus baissent** : le bug qui perdait les statuts est corrigé depuis le 10 décembre. Au 28 décembre, 8 à 17 RCS sur 100 sont non reçus chaque jour, contre 4 SMS sur 100. Ce sont de vraies pertes : les familles n'y réagissent presque pas (C14).
+      - **Lire « sans nouvelles » comme « arrivé, accusé perdu », et ne compter comme pertes que les « non reçus »** : les familles réagissent autant à un message sans nouvelles qu'à un message reçu (C14). Seule exception, les téléphones sans RCS, où une partie n'arrive pas.
+      - **Faire corriger aussi les accusés perdus des SMS** : il en reste 1 sur 10 en décembre 2026 (5 à 6 sur 10 en 2025), alors que les RCS sont à 1 sur 100.
       - **Renvoyer les textes longs en SMS en attendant** : passés en RCS le 3 décembre, 14 sur 100 ne sont pas reçus, deux fois plus que les textes courts.
       - **Faire vérifier le SMS de remplacement des petits envois** : en décembre, il ne part que dans les envois de plus de 2 000 messages (24 sur 100). Dans les autres, 11 à 15 RCS sur 100 restent non reçus, sans SMS à la place.
       - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 sur 7, connus par le tableau des téléphones) : plus de la moitié de leurs RCS ne sont pas reçus.
