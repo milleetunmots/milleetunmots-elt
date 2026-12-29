@@ -1,0 +1,190 @@
+# Langues parlees a la maison : combien de langues parlent les familles, et
+# lesquelles.
+#
+# POUR QUOI. Demande de Julie (Notion, 14 dec. 2026) : pouvoir dire aux
+# partenaires « xx % des familles parlent 3 langues a la maison ». Ces cartes
+# sont faites pour etre posees sur le dashboard Mecenes et Partenaires (86),
+# onglet « Familles inscrites et accompagnees », a la place des deux cartes
+# provisoires 1585 et 1586 (elles comptaient des enfants, pas des familles).
+# Le 86 est certifie et hors de la collection Claude : on ne l'ecrit pas, les
+# cartes y sont ajoutees a la main. Ce dashboard sert d'apercu et de dossier.
+#
+# EN MBQL, PAS EN SQL (demande du 2026-12-29) : comme les autres cartes du 86,
+# pour que ses filtres s'y branchent colonne pour colonne depuis l'interface.
+# Consequence : la part des familles par langue n'est pas calculable en une
+# etape MBQL (pas de total sur l'ensemble) ; le classement affiche des familles.
+#
+# MEMES FILTRES QUE LE 86. Les douze filtres famille / source du 86 sont repris
+# en field filters sur les memes colonnes de FACT.MECENE, pour que le
+# branchement sur le 86 se fasse colonne pour colonne. Sur le 86, « enfant
+# accompagne seulement » est coche par defaut ; ici il ne l'est pas (l'outil ne
+# pose pas de defaut sur un field filter).
+#
+# OU VIT LA REGLE. Dans fact.mecene : nb_languages_at_home et
+# languages_at_home_bucket, a la maille famille. Le francais y est compte
+# d'office pour toute famille plurilingue (le champ source est la langue parlee
+# EN PLUS du francais, qui n'y est ecrit que dans 37 % des reponses).
+#
+# LE DENOMINATEUR : les familles qui ont repondu a la question « plurilingue ? »
+# (environ 4 sur 10 n'ont rien repondu). Les plurilingues qui ne nomment
+# aucune langue (78 % n'ont rien ecrit) gardent leur tranche
+# « Plurilingue, langues non precisees », pour que le camembert fasse 100 %.
+#
+# UNIVERS : celui du 86, donc hors cohortes exclues des analyses (fact.mecene
+# filtre is_excluded_from_analytics). Les chiffres sont plus bas que sur
+# fact.family_enrollment, qui les contient.
+
+name: Langues des familles
+description: >
+  Nombre de langues parlées à la maison et langues les plus parlées, pour
+  le dashboard Mécènes et Partenaires.
+  Spec : metabase/dashboards/langues_familles.yml
+
+collection: Claude/Langues des familles
+database: snowflake_dw
+
+filters:
+  - slug: departement
+    display_name: Département de la famille
+    type: string/=
+    dimension: FACT.MECENE.DEPARTEMENT
+  - slug: canal
+    display_name: Canal d'inscription
+    type: string/=
+    dimension: FACT.MECENE.SOURCE_CHANNEL
+  - slug: source
+    display_name: Source précise
+    type: string/=
+    dimension: FACT.MECENE.SOURCE_NAME
+  - slug: cohorte
+    display_name: Cohorte
+    type: string/=
+    dimension: FACT.MECENE.COHORT_NAME
+  - slug: ville
+    display_name: Ville
+    type: string/=
+    dimension: FACT.MECENE.FAMILY_CITY
+  - slug: code_postal
+    display_name: Code postal
+    type: string/starts-with
+    dimension: FACT.MECENE.FAMILY_POSTAL_CODE
+  - slug: date_inscription
+    display_name: Date d'inscription
+    type: date/all-options
+    dimension: FACT.MECENE.DATE_OF_REGISTRATION
+  - slug: tag
+    display_name: Tag
+    type: string/contains
+    dimension: FACT.MECENE.CHILD_TAG_LIST
+  - slug: departement_source
+    display_name: Département de la source
+    type: string/=
+    dimension: FACT.MECENE.SOURCE_DEPARTMENT
+  - slug: departement_famille_ou_source
+    display_name: Département famille ou source
+    type: string/contains
+    dimension: FACT.MECENE.SOURCE_OR_FAMILY_DEPARTMENT
+  - slug: accompagne
+    display_name: Enfant accompagné seulement
+    type: string/=
+    dimension: FACT.MECENE.IS_ACCOMPANIED
+  - slug: reinscrit
+    display_name: Réinscrit
+    type: string/=
+    dimension: FACT.MECENE.IS_REENROLLMENT
+
+cards:
+
+  - name: Langues · Familles plurilingues
+    display: scalar
+    row: 0
+    col: 0
+    size_x: 6
+    size_y: 4
+    filters: &tous [departement, canal, source, cohorte, ville, code_postal, date_inscription, tag, departement_source, departement_famille_ou_source, accompagne, reinscrit]
+    description: >
+      Part des familles qui parlent au moins deux langues à la maison, parmi
+      celles qui ont répondu à la question. Environ 4 familles sur 10 n'y ont
+      pas répondu et ne comptent pas.
+    visualization:
+      card.title: Familles plurilingues
+      column_settings:
+        '["name","plurilingues"]':
+          number_style: percent
+          decimals: 0
+    mbql:
+      source-table: FACT.MECENE
+      filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
+      aggregation:
+        - - aggregation-options
+          - - /
+            - [distinct-where, [champ, FACT.MECENE.FAMILY_ID], ['!=', [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET], 1 langue]]
+            - [distinct, [champ, FACT.MECENE.FAMILY_ID]]
+          - {name: plurilingues, display-name: Familles plurilingues}
+
+  - name: Langues · Nombre de langues a la maison
+    display: pie
+    row: 0
+    col: 6
+    size_x: 9
+    size_y: 8
+    filters: *tous
+    description: >
+      Familles selon le nombre de langues parlées à la maison, parmi celles
+      qui ont répondu à la question. Le français est compté pour toute famille
+      plurilingue, même quand le parent ne l'a pas écrit : la question porte
+      sur la langue parlée en plus du français. « 1 langue » : la famille a
+      répondu qu'elle n'est pas plurilingue. « Plurilingue, langues non
+      précisées » : la famille a répondu qu'elle est plurilingue sans écrire
+      de langue (le plus souvent) ou en citant un pays.
+    visualization:
+      card.title: Langues parlées à la maison
+      pie.dimension: LANGUAGES_AT_HOME_BUCKET
+      pie.metric: familles
+      pie.percent_visibility: inside
+      pie.decimal_places: 0
+      pie.sort_rows: false
+    mbql:
+      source-table: FACT.MECENE
+      filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
+      breakout: [[champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
+      aggregation:
+        - [aggregation-options, [distinct, [champ, FACT.MECENE.FAMILY_ID]], {name: familles, display-name: Familles}]
+      order-by: [[asc, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]]
+
+  - name: Langues · Langues les plus parlees
+    display: row
+    row: 0
+    col: 15
+    size_x: 9
+    size_y: 8
+    filters: *tous
+    description: >
+      Les dix langues les plus parlées à la maison, hors français : nombre de
+      familles qui la citent. Une famille peut citer plusieurs langues. Les
+      dialectes sont regroupés (arabe marocain, algérien… sous « Arabe »).
+    visualization:
+      card.title: Langues les plus parlées
+      graph.dimensions: [LANGUAGE_LABEL]
+      graph.metrics: [familles]
+      graph.show_values: true
+      column_settings:
+        '["name","LANGUAGE_LABEL"]':
+          column_title: Langue
+    mbql:
+      source-table: FACT.MECENE
+      joins:
+        - source-table: [table, FACT.FAMILY_LANGUAGES]
+          alias: Langues
+          strategy: inner-join
+          fields: none
+          condition: ['=', [champ, FACT.MECENE.FAMILY_ID], [champ, FACT.FAMILY_LANGUAGES.FAMILY_ID, Langues]]
+      filter:
+        - and
+        - ['=', [champ, FACT.FAMILY_LANGUAGES.IS_LANGUAGE, Langues], true]
+        - ['=', [champ, FACT.FAMILY_LANGUAGES.IS_FRENCH, Langues], false]
+      breakout: [[champ, FACT.FAMILY_LANGUAGES.LANGUAGE_LABEL, Langues]]
+      aggregation:
+        - [aggregation-options, [distinct, [champ, FACT.MECENE.FAMILY_ID]], {name: familles, display-name: Familles}]
+      order-by: [[desc, [aggregation, 0]]]
+      limit: 10

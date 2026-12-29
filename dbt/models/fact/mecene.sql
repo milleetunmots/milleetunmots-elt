@@ -30,7 +30,9 @@ enrollment_reasons_agg as (
 languages_agg as (
     select
         family_id,
-        listagg(distinct language_label, ', ') within group (order by language_label) as languages_list
+        listagg(distinct language_label, ', ') within group (order by language_label) as languages_list,
+        -- Langues autres que le français : base de nb_languages_at_home.
+        count(distinct iff(is_french, null, language_label)) as nb_other_languages
     from {{ ref('family_languages') }}
     where is_language
     group by family_id
@@ -252,6 +254,26 @@ select
     fe.is_multilingual,
     fe.is_multilingual_known,
     la.languages_list,
+    -- Nombre de langues parlées à la maison, à la maille famille (compter en
+    -- count(distinct family_id)). Le champ source est la langue parlée EN PLUS
+    -- du français : le français n'y est écrit que dans 37 % des réponses. Il est
+    -- donc compté d'office pour toute famille plurilingue, écrit ou non.
+    -- Hypothèses : une famille « non plurilingue » parle une langue, sans dire
+    -- laquelle ; une famille plurilingue qui ne nomme aucune langue reconnue a
+    -- nb_languages_at_home à null et sa propre tranche ; null partout tant que
+    -- la question n'a pas de réponse (is_multilingual_known faux).
+    case
+        when fe.is_multilingual = false then 1
+        when fe.is_multilingual and coalesce(la.nb_other_languages, 0) > 0
+            then la.nb_other_languages + 1
+    end as nb_languages_at_home,
+    case
+        when fe.is_multilingual = false then '1 langue'
+        when fe.is_multilingual and coalesce(la.nb_other_languages, 0) = 0 then 'Plurilingue, langues non précisées'
+        when la.nb_other_languages = 1 then '2 langues'
+        when la.nb_other_languages = 2 then '3 langues'
+        when la.nb_other_languages >= 3 then '4 langues ou plus'
+    end as languages_at_home_bucket,
 
     -- accompagnement indicators
     

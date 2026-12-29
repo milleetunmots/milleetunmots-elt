@@ -7,8 +7,8 @@ prochain apply — c'est voulu, c'est ce qui rend la spec faisante foi.
 
 Repris du même dispositif dans `happypal-elt`
 (`scripts/metabase/apply_dashboard.py`), en nettement plus simple : ce projet n'a
-ni couche de métriques Metabase ni manifest dbt à valider, donc **toutes les
-cartes sont en SQL natif**.
+ni couche de métriques Metabase ni manifest dbt à valider. Les cartes sont en
+SQL natif, ou en MBQL (voir « Une carte peut être en MBQL »).
 
 ## Utilisation
 
@@ -128,6 +128,17 @@ table.** Le filtre s'injecte là où le tag est posé : s'il n'y a qu'une lectur
 il écrase aussi la moyenne, qui vaut alors toujours la valeur individuelle. La
 spec `accompagnantes.yml` fait donc deux CTE — une filtrée, une non filtrée.
 
+**Une carte peut être en MBQL** (`mbql:` au lieu de `sql:`), et doit l'être si
+elle est destinée à un dashboard construit dans l'interface, comme le 86 : ses
+filtres s'y branchent alors colonne pour colonne, comme sur ses autres cartes.
+Tables et colonnes s'écrivent par leur nom, jamais par leur identifiant :
+`source-table: FACT.MECENE`, `[champ, FACT.MECENE.FAMILY_ID]`, et pour une
+colonne jointe `[champ, FACT.FAMILY_LANGUAGES.IS_FRENCH, Langues]` (alias de la
+jointure) ; la table d'une jointure s'écrit `[table, FACT.FAMILY_LANGUAGES]`. Le
+filtre d'une carte MBQL vise directement sa colonne, sans template-tag. Une
+colonne dbt nouvelle n'est utilisable qu'après la synchro Metabase. Voir
+`langues_familles.yml`.
+
 **Les onglets** se déclarent dans `tabs:`, et chaque carte dit dans quel onglet
 elle vit avec `tab:`. La grille fait 24 colonnes de large. Un dashboard sans
 onglets omet simplement `tabs:` et `tab:` — voir `fidelity.yml`.
@@ -175,6 +186,7 @@ clause que Metabase générerait.
 | `rcs_v2.yml` | `Claude/RCS v2` | [129](https://metabase.1001mots.org/dashboard/129) | L'essentiel en une page (envois, réception, conversion face au SMS), un onglet SMS contre RCS à périmètre égal (façon test A/B), puis cinq onglets exhaustifs aux cartes numérotées, en attente de tri |
 | `qualite_appels.yml` | `Claude/Qualite des appels` | [127](https://metabase.1001mots.org/dashboard/127) | La coordinatrice : les appels à améliorer, les excellents et ceux mis à part, d'après la grille qualité. Remplace l'onglet V2 du 111, fait à la main et laissé intact |
 | `questionnaires_parents.yml` | `Claude/Questionnaires parents` | [128](https://metabase.1001mots.org/dashboard/128) | Part des familles qui répondent au questionnaire initial et à celui de mi-parcours, par département : combien de parents répondraient à des questions de pratiques parentales |
+| `langues_familles.yml` | `Claude/Langues des familles` | [131](https://metabase.1001mots.org/dashboard/131) | Nombre de langues parlées à la maison et langues les plus parlées, à poser sur le dashboard Mécènes (86) avec ses filtres famille / source |
 
 Les deux sont en spec : un renommage de colonne dans dbt se rattrape maintenant
 en relançant l'apply, au lieu de casser une carte sans prévenir — ce qui était

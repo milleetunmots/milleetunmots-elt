@@ -8,7 +8,10 @@ rend la spec faisant foi.
 
 Inspire du meme dispositif dans happypal-elt (scripts/metabase/apply_dashboard.py),
 en nettement plus simple : ce projet n'a ni couche de metriques Metabase ni
-manifest dbt a valider, donc toutes les cartes sont en SQL natif.
+manifest dbt a valider. Une carte est en SQL natif (`sql:`) ou en MBQL
+(`mbql:`) ; le MBQL est la forme a retenir pour une carte destinee a un
+dashboard construit dans l'interface (le 86), dont les filtres se branchent
+alors colonne pour colonne, comme sur ses autres cartes.
 
     python admin/metabase/apply_dashboard.py metabase/dashboards/accompagnantes.yml
     python admin/metabase/apply_dashboard.py <spec> --offline
@@ -151,6 +154,62 @@ def resout_champ(mb, base_id, reference):
 # ------------------------------------------------------------------ fabrication
 
 
+def resout_table(mb, base_id, reference):
+    """'FACT.MECENE' -> l'id de la table Metabase."""
+    schema, table = [part.upper() for part in reference.split(".")]
+    metadonnees = mb.appel("GET", "/api/database/%d/metadata" % base_id)
+    for tbl in metadonnees.get("tables", []):
+        if tbl["name"].upper() == table and (tbl.get("schema") or "").upper() == schema:
+            return tbl["id"]
+    sys.exit("Table %s.%s absente du modele de donnees Metabase (synchronisation ?)." % (schema, table))
+
+
+# Une carte MBQL nomme ses tables et ses colonnes, jamais leurs identifiants :
+#   source-table: FACT.MECENE
+#   [champ, FACT.MECENE.FAMILY_ID]               -> ["field", <id>, null]
+#   [champ, FACT.FAMILY_LANGUAGES.IS_FRENCH, Langues]
+#                                               -> ["field", <id>, {"join-alias": "Langues"}]
+#   source-table d'une jointure : [table, FACT.FAMILY_LANGUAGES]
+# Les identifiants changent d'une instance a l'autre et ne se relisent pas.
+
+
+def references_mbql(noeud, champs=None, tables=None):
+    """Les colonnes et tables nommees dans une requete MBQL de spec."""
+    champs = set() if champs is None else champs
+    tables = set() if tables is None else tables
+    if isinstance(noeud, list):
+        if len(noeud) >= 2 and noeud[0] == "champ":
+            champs.add(noeud[1])
+        elif len(noeud) == 2 and noeud[0] == "table":
+            tables.add(noeud[1])
+        else:
+            for element in noeud:
+                references_mbql(element, champs, tables)
+    elif isinstance(noeud, dict):
+        for cle, valeur in noeud.items():
+            if cle == "source-table" and isinstance(valeur, str):
+                tables.add(valeur)
+            else:
+                references_mbql(valeur, champs, tables)
+    return champs, tables
+
+
+def compile_mbql(noeud, champs, tables):
+    """Remplace les noms de colonnes et de tables par leurs identifiants."""
+    if isinstance(noeud, list):
+        if len(noeud) >= 2 and noeud[0] == "champ":
+            options = {"join-alias": noeud[2]} if len(noeud) > 2 else None
+            return ["field", champs[noeud[1]], options]
+        if len(noeud) == 2 and noeud[0] == "table":
+            return tables[noeud[1]]
+        return [compile_mbql(element, champs, tables) for element in noeud]
+    if isinstance(noeud, dict):
+        return {cle: (tables[valeur] if cle == "source-table" and isinstance(valeur, str)
+                      else compile_mbql(valeur, champs, tables))
+                for cle, valeur in noeud.items()}
+    return noeud
+
+
 def est_variable(filtre):
     """Un filtre sans `dimension` est une variable numerique, pas un field filter."""
     return "dimension" not in filtre
@@ -204,18 +263,23 @@ def tags_modele(spec, carte, champs):
     return tags
 
 
-def corps_carte(spec, carte, base_id, champs, collection_id):
+def corps_carte(spec, carte, base_id, champs, collection_id, tables=None):
+    if "mbql" in carte:
+        requete = {"type": "query", "database": base_id,
+                   "query": compile_mbql(carte["mbql"], champs, tables or {})}
+    else:
+        requete = {
+            "type": "native",
+            "native": {"query": carte["sql"], "template-tags": tags_modele(spec, carte, champs)},
+            "database": base_id,
+        }
     return {
         "name": carte["name"],
         "description": carte.get("description"),
         "display": carte.get("display", "table"),
         "visualization_settings": carte.get("visualization", {}) or {},
         "collection_id": collection_id,
-        "dataset_query": {
-            "type": "native",
-            "native": {"query": carte["sql"], "template-tags": tags_modele(spec, carte, champs)},
-            "database": base_id,
-        },
+        "dataset_query": requete,
     }
 
 
@@ -242,13 +306,18 @@ def construit_plan(spec, mb, hors_ligne):
             if carte.get("display") not in VIRTUELLES:
                 plan["cartes"].append({"nom": carte["name"], "action": "?",
                                        "empreinte": empreinte_carte(carte)})
-        return plan, None, None, None, {}
+        return plan, None, None, None, {}, {}
 
     collection_id = resout_collection(mb, spec["collection"])
     base_id = resout_base(mb, spec["database"])
     references = {f["dimension"] for f in spec.get("filters", []) if not est_variable(f)}
     references |= {ref for carte in spec["cards"] for ref in (carte.get("dimensions") or {}).values()}
+    noms_tables = set()
+    for carte in spec["cards"]:
+        if "mbql" in carte:
+            references_mbql(carte["mbql"], references, noms_tables)
     champs = {ref: resout_champ(mb, base_id, ref) for ref in sorted(references)}
+    tables = {ref: resout_table(mb, base_id, ref) for ref in sorted(noms_tables)}
     connues = cartes_existantes(mb, collection_id)
     for carte in spec["cards"]:
         if carte.get("display") in VIRTUELLES:
@@ -260,7 +329,7 @@ def construit_plan(spec, mb, hors_ligne):
                                "empreinte": empreinte_carte(carte)})
     plan["dashboard_action"] = ("mise a jour" if spec["name"] in dashboards_existants(mb, collection_id)
                                 else "creation")
-    return plan, collection_id, base_id, champs, connues
+    return plan, collection_id, base_id, champs, connues, tables
 
 
 def empreinte_carte(carte):
@@ -272,7 +341,7 @@ def empreinte_carte(carte):
     C'est exactement ce que le hash est cense empecher.
     """
     corps = {cle: carte.get(cle) for cle in
-             ("sql", "text", "description", "display", "visualization", "filters", "tab",
+             ("sql", "mbql", "text", "description", "display", "visualization", "filters", "tab",
               "row", "col", "size_x", "size_y", "dimensions", "card_settings")}
     return hashlib.sha256(json.dumps(corps, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
 
@@ -309,12 +378,12 @@ def affiche_plan(plan, spec):
 # ----------------------------------------------------------------------- apply
 
 
-def applique(spec, mb, collection_id, base_id, champs, connues):
+def applique(spec, mb, collection_id, base_id, champs, connues, tables):
     ids = {}
     for carte in spec["cards"]:
         if carte.get("display") in VIRTUELLES:
             continue
-        corps = corps_carte(spec, carte, base_id, champs, collection_id)
+        corps = corps_carte(spec, carte, base_id, champs, collection_id, tables)
         if carte["name"] in connues:
             cid = connues[carte["name"]]
             actuelle = mb.appel("GET", "/api/card/%d" % cid)
@@ -381,9 +450,15 @@ def applique(spec, mb, collection_id, base_id, champs, connues):
         mappings = []
         for slug in carte.get("filters", []):
             param = next(p for p in parametres if p["slug"] == slug)
+            if "mbql" in carte:
+                # Une carte MBQL n'a pas de template-tag : le filtre vise la
+                # colonne elle-meme, comme sur les cartes faites dans l'interface.
+                cible = ["dimension", ["field", champs[dimension_carte(spec, carte, slug)], None],
+                         {"stage-number": 0}]
+            else:
+                cible = ["variable" if slug in variables else "dimension", ["template-tag", slug]]
             mappings.append({"parameter_id": param["id"], "card_id": ids[carte["name"]],
-                             "target": ["variable" if slug in variables else "dimension",
-                                        ["template-tag", slug]]})
+                             "target": cible})
         dashcards.append({**commun, "card_id": ids[carte["name"]],
                           "parameter_mappings": mappings,
                           "visualization_settings": carte.get("card_settings", {}) or {}})
@@ -419,7 +494,7 @@ def main():
                  % (spec["collection"], COLLECTION_AUTORISEE))
 
     mb = None if options.offline else Metabase(charge_config())
-    plan, collection_id, base_id, champs, connues = construit_plan(spec, mb, options.offline)
+    plan, collection_id, base_id, champs, connues, tables = construit_plan(spec, mb, options.offline)
     affiche_plan(plan, spec)
 
     if options.offline:
@@ -435,7 +510,7 @@ def main():
                  "La spec ou Metabase ont bouge depuis : relancer le plan et relire."
                  % (options.confirm, jeton))
 
-    did = applique(spec, mb, collection_id, base_id, champs, connues)
+    did = applique(spec, mb, collection_id, base_id, champs, connues, tables)
     print("\n%s/dashboard/%d" % (mb.url, did))
 
 

@@ -178,3 +178,4 @@ correspondre à personne.
 | `rcs_v2.yml` | `Claude/RCS v2` | [129](https://metabase.1001mots.org/dashboard/129) |
 | `qualite_appels.yml` | `Claude/Qualite des appels` | [127](https://metabase.1001mots.org/dashboard/127) |
 | `questionnaires_parents.yml` | `Claude/Questionnaires parents` | [128](https://metabase.1001mots.org/dashboard/128) |
+| `langues_familles.yml` | `Claude/Langues des familles` | [131](https://metabase.1001mots.org/dashboard/131) |
