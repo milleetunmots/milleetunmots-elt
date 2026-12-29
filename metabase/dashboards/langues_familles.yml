@@ -28,7 +28,7 @@
 # LE DENOMINATEUR : les familles qui ont repondu a la question « plurilingue ? »
 # (environ 4 sur 10 n'ont rien repondu). Les plurilingues qui ne nomment
 # aucune langue (78 % n'ont rien ecrit) gardent leur tranche
-# « Plurilingue, langues non precisees », pour que le camembert fasse 100 %.
+# « Langues non precisees » ; 3 et 4 langues ou plus sont regroupees., pour que le camembert fasse 100 %.
 #
 # UNIVERS : celui du 86, donc hors cohortes exclues des analyses (fact.mecene
 # filtre is_excluded_from_analytics). Les chiffres sont plus bas que sur
@@ -103,9 +103,8 @@ cards:
     size_y: 4
     filters: &tous [departement, canal, source, cohorte, ville, code_postal, date_inscription, tag, departement_source, departement_famille_ou_source, accompagne, reinscrit]
     description: >
-      Part des familles qui parlent au moins deux langues à la maison, parmi
-      celles qui ont répondu à la question. Environ 4 familles sur 10 n'y ont
-      pas répondu et ne comptent pas.
+      Familles qui parlent au moins deux langues à la maison, parmi celles
+      qui ont répondu à la question.
     visualization:
       card.title: Familles plurilingues
       column_settings:
@@ -130,9 +129,8 @@ cards:
     size_y: 4
     filters: *tous
     description: >
-      Nombre de familles qui ont répondu à la question « parlez-vous
-      plusieurs langues à la maison ? ». C'est la base des pourcentages de
-      cette section. Une fratrie compte pour une famille.
+      Familles qui ont répondu à la question « parlez-vous plusieurs
+      langues à la maison ? ». Base des pourcentages.
     visualization:
       card.title: Familles ayant répondu
     mbql:
@@ -149,13 +147,8 @@ cards:
     size_y: 8
     filters: *tous
     description: >
-      Familles selon le nombre de langues parlées à la maison, parmi celles
-      qui ont répondu à la question. Le français est compté pour toute famille
-      plurilingue, même quand le parent ne l'a pas écrit : la question porte
-      sur la langue parlée en plus du français. « 1 langue » : la famille a
-      répondu qu'elle n'est pas plurilingue. « Plurilingue, langues non
-      précisées » : la famille a répondu qu'elle est plurilingue sans écrire
-      de langue (le plus souvent) ou en citant un pays.
+      Familles ayant répondu à la question. Le français est toujours compté.
+      « Langues non précisées » : plurilingue, sans langue écrite.
     visualization:
       card.title: Langues parlées à la maison
       pie.dimension: LANGUAGES_AT_HOME_BUCKET
@@ -163,15 +156,15 @@ cards:
       pie.percent_visibility: inside
       pie.decimal_places: 0
       # Metabase 0.64 ignore pie.sort_rows et classe les tranches par taille :
-      # l'ordre (1 -> 4 et plus, puis non precisees) et les couleurs (degrade de
-      # bleu, gris pour l'inconnu) se fixent tranche par tranche dans pie.rows.
+      # l'ordre et les couleurs se fixent tranche par tranche dans pie.rows.
+      # Orange pour une langue, bleus pour plusieurs, gris pour l'inconnu :
+      # les teintes restent distinctes sur le fond sombre du 86.
       pie.sort_rows: false
       pie.rows:
-        - {key: 1 langue, name: 1 langue, originalName: 1 langue, color: '#CFE3F7', defaultColor: false, enabled: true, hidden: false, isOther: false}
-        - {key: 2 langues, name: 2 langues, originalName: 2 langues, color: '#8BBDEB', defaultColor: false, enabled: true, hidden: false, isOther: false}
-        - {key: 3 langues, name: 3 langues, originalName: 3 langues, color: '#509EE3', defaultColor: false, enabled: true, hidden: false, isOther: false}
-        - {key: 4 langues ou plus, name: 4 langues ou plus, originalName: 4 langues ou plus, color: '#2B6CB0', defaultColor: false, enabled: true, hidden: false, isOther: false}
-        - {key: 'Plurilingue, langues non précisées', name: 'Plurilingue, langues non précisées', originalName: 'Plurilingue, langues non précisées', color: '#949AAB', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 1 langue, name: 1 langue, originalName: 1 langue, color: '#F2A86F', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 2 langues, name: 2 langues, originalName: 2 langues, color: '#88BFF0', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 3 langues ou plus, name: 3 langues ou plus, originalName: 3 langues ou plus, color: '#2F6FD6', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: Langues non précisées, name: Langues non précisées, originalName: Langues non précisées, color: '#7A8194', defaultColor: false, enabled: true, hidden: false, isOther: false}
     mbql:
       source-table: FACT.MECENE
       filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
@@ -188,9 +181,8 @@ cards:
     size_y: 8
     filters: *tous
     description: >
-      Les dix langues les plus parlées à la maison, hors français : nombre de
-      familles qui la citent. Une famille peut citer plusieurs langues. Les
-      dialectes sont regroupés (arabe marocain, algérien… sous « Arabe »).
+      Familles qui citent chaque langue, hors français. Les dialectes sont
+      regroupés (arabe marocain, algérien… sous « Arabe »).
     visualization:
       card.title: Langues les plus parlées
       graph.dimensions: [LANGUAGE_LABEL]

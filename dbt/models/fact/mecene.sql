@@ -267,12 +267,14 @@ select
         when fe.is_multilingual and coalesce(la.nb_other_languages, 0) > 0
             then la.nb_other_languages + 1
     end as nb_languages_at_home,
+    -- Quatre tranches, lisibles en camembert : « 4 langues ou plus » (1 à 2 %)
+    -- est regroupé avec 3, et le libellé de l'inconnu tient dans une légende.
+    -- Le détail reste dans nb_languages_at_home.
     case
         when fe.is_multilingual = false then '1 langue'
-        when fe.is_multilingual and coalesce(la.nb_other_languages, 0) = 0 then 'Plurilingue, langues non précisées'
+        when fe.is_multilingual and coalesce(la.nb_other_languages, 0) = 0 then 'Langues non précisées'
         when la.nb_other_languages = 1 then '2 langues'
-        when la.nb_other_languages = 2 then '3 langues'
-        when la.nb_other_languages >= 3 then '4 langues ou plus'
+        when la.nb_other_languages >= 2 then '3 langues ou plus'
     end as languages_at_home_bucket,
 
     -- accompagnement indicators
