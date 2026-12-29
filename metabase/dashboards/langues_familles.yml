@@ -122,6 +122,25 @@ cards:
             - [distinct, [champ, FACT.MECENE.FAMILY_ID]]
           - {name: plurilingues, display-name: Familles plurilingues}
 
+  - name: Langues · Familles ayant repondu
+    display: scalar
+    row: 4
+    col: 0
+    size_x: 6
+    size_y: 4
+    filters: *tous
+    description: >
+      Nombre de familles qui ont répondu à la question « parlez-vous
+      plusieurs langues à la maison ? ». C'est la base des pourcentages de
+      cette section. Une fratrie compte pour une famille.
+    visualization:
+      card.title: Familles ayant répondu
+    mbql:
+      source-table: FACT.MECENE
+      filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
+      aggregation:
+        - [aggregation-options, [distinct, [champ, FACT.MECENE.FAMILY_ID]], {name: familles, display-name: Familles ayant répondu}]
+
   - name: Langues · Nombre de langues a la maison
     display: pie
     row: 0
@@ -143,7 +162,16 @@ cards:
       pie.metric: familles
       pie.percent_visibility: inside
       pie.decimal_places: 0
+      # Metabase 0.64 ignore pie.sort_rows et classe les tranches par taille :
+      # l'ordre (1 -> 4 et plus, puis non precisees) et les couleurs (degrade de
+      # bleu, gris pour l'inconnu) se fixent tranche par tranche dans pie.rows.
       pie.sort_rows: false
+      pie.rows:
+        - {key: 1 langue, name: 1 langue, originalName: 1 langue, color: '#CFE3F7', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 2 langues, name: 2 langues, originalName: 2 langues, color: '#8BBDEB', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 3 langues, name: 3 langues, originalName: 3 langues, color: '#509EE3', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 4 langues ou plus, name: 4 langues ou plus, originalName: 4 langues ou plus, color: '#2B6CB0', defaultColor: false, enabled: true, hidden: false, isOther: false}
+        - {key: 'Plurilingue, langues non précisées', name: 'Plurilingue, langues non précisées', originalName: 'Plurilingue, langues non précisées', color: '#949AAB', defaultColor: false, enabled: true, hidden: false, isOther: false}
     mbql:
       source-table: FACT.MECENE
       filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
