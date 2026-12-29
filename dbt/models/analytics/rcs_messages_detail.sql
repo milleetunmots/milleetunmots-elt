@@ -26,23 +26,87 @@ textes as (
     from {{ ref('stg_1001mots_app__text_messages') }}
 ),
 
--- titre de la video dans l'appli ; il manque pour un contenu sur cinq
+-- NOMMER UNE VIDEO. Le titre de l'appli video ne suffit pas : il manque pour
+-- un contenu sur dix (absent de bubble_contents, ce sont surtout les videos
+-- d'ouverture de module), et la meme activite existe en plusieurs videos, une
+-- par tranche d'age (trois « Lecture animee »). Trois colonnes la designent :
+--   contenu        : titre de l'appli, « Sans titre » s'il manque ;
+--   contenu_module : le lot de messages qui porte le lien, nom nettoye
+--                    (« ModuleJeu1-semaine1/5 » -> « Jeu 1, semaine 1 ») ; le
+--                    message ne garde pas son lot, on le retrouve par la video ;
+--                    si elle sert dans plusieurs lots, on garde un lot actif
+--                    nomme « Module… » ;
+--   contenu_age    : tranche de l'age median des enfants a l'envoi, tous
+--                    messages confondus. Deduite, pas lue : l'age cible du
+--                    module n'est pas dans les donnees.
+-- Ensemble, elles distinguent toutes les videos envoyees au moins 200 fois en
+-- RCS (2026-12-29). Grouper par contenu_id, pas par ces libelles.
 titres as (
     select id_contenu::string as contenu_id, max(nullif(trim(titre), '')) as titre
     from {{ source('mots_app', 'bubble_contents') }}
     group by 1
 ),
 
+lots as (
+    select videos.video_app_content_id as contenu_id, lots.name as lot
+    from {{ ref('stg_1001mots_app__media') }} as videos
+    inner join {{ ref('stg_1001mots_app__media') }} as lots
+        on lots.type = 'Media::TextMessagesBundle'
+        and videos.medium_id in (lots.link1_id, lots.link2_id, lots.link3_id)
+    where videos.video_app_content_id is not null
+    qualify row_number() over (
+        partition by videos.video_app_content_id
+        order by lots.date_discarded is null desc, lots.name ilike 'Module%' desc,
+                 lots.date_created desc, lots.name) = 1
+),
+
+enfants as (
+    select family_id, max(date_birth) as date_naissance
+    from {{ ref('stg_1001mots_app__children') }}
+    group by 1
+),
+
+ages as (
+    select
+        messages_videos.contenu_id,
+        median(datediff(month, enfants.date_naissance, messages_videos.date_envoi)) as age_median
+    from {{ ref('messages_videos') }} as messages_videos
+    inner join enfants
+        on enfants.family_id = messages_videos.family_id
+    group by 1
+),
+
 videos as (
     select
         messages_videos.message_id,
-        coalesce(titres.titre, 'Sans titre (' || messages_videos.contenu_id || ')') as contenu,
+        messages_videos.contenu_id,
+        coalesce(titres.titre, 'Sans titre') as contenu,
+        -- « ModuleChanson1-semaine2/5 », « ModuleSorties-semaine5 12-17 » :
+        -- retire le prefixe, la tranche d'age et le « /5 », espace les mots
+        trim(regexp_replace(
+            regexp_replace(
+                regexp_replace(regexp_replace(regexp_replace(
+                    lots.lot, '^Module', ''), '[ -]?[0-9]{2}-[0-9]{2}$', ''), '/[0-9]+$', ''),
+                '([a-zé])([A-Z0-9])', '\\1 \\2'),
+            '[- ]?semaine ?', ', semaine '))      as contenu_module,
+        case
+            when ages.age_median < 12 then '0-11 mois'
+            when ages.age_median < 18 then '12-17 mois'
+            when ages.age_median < 24 then '18-23 mois'
+            when ages.age_median < 30 then '24-29 mois'
+            when ages.age_median < 36 then '30-35 mois'
+            when ages.age_median >= 36 then '36 mois et +'
+        end                                       as contenu_age,
         messages_videos.is_video_lancee_7j,
         messages_videos.is_video_vue_moitie_7j,
         messages_videos.is_recul_complet
     from {{ ref('messages_videos') }} as messages_videos
     left join titres
         on titres.contenu_id = messages_videos.contenu_id
+    left join lots
+        on lots.contenu_id = messages_videos.contenu_id
+    left join ages
+        on ages.contenu_id = messages_videos.contenu_id
 ),
 
 cohortes as (
@@ -92,7 +156,10 @@ select
     iff(cohortes.date_debut <= messages.date_envoi,
         floor(datediff(day, cohortes.date_debut, messages.date_envoi) / 30) + 1, null) as mois_de_programme,
     videos.message_id is not null                               as is_message_video,
+    videos.contenu_id,
     videos.contenu,
+    videos.contenu_module,
+    videos.contenu_age,
     coalesce(videos.is_recul_complet, false)                    as is_recul_video_complet,
     coalesce(videos.is_video_lancee_7j, false)                  as is_video_lancee,
     coalesce(videos.is_video_vue_moitie_7j, false)              as is_video_vue_moitie

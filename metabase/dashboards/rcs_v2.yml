@@ -44,6 +44,20 @@
 # elle, n'est pas bornee. Les confirmations et rappels partaient en SMS dans les deux
 # bras : ce n'est pas une entorse au tirage (controle du 2026-12-08).
 #
+# LA PERIODE D'ENVOI (demande du 2026-12-29 : « pouvoir filtrer au moins sur une
+# periode »). Un seul filtre, sur la date d'envoi du message, branche sur les
+# onglets B a E. Vide, il ne change rien : chaque carte garde sa fenetre. Choisi,
+# il REMPLACE les fenetres glissantes (30 jours, 4 semaines, 90 jours) au lieu de
+# s'y ajouter -- d'ou le tag pose deux fois : `(fenetre [[or {{periode}}]])` puis
+# `[[and {{periode}}]]`. Les titres qui annoncaient leur fenetre (B1, B2, B3, titre
+# de C) l'ont perdue ; elle est dans la description. Bornes basses fixes (debut des
+# donnees) conservees : elles se cumulent sans dommage. Les reponses (E9 a E11)
+# filtrent sur le mois : une periode coupee en milieu de mois garde les mois qui
+# y commencent. RESTENT HORS FILTRE : l'essentiel (« pas de filtre »), l'onglet A
+# (comparaisons closes), C9 (profil de telephone sur tout l'historique), E7 et
+# l'onglet F (comptent des sessions d'appel, pas des messages), E8 (compare a
+# l'annee d'avant, que le filtre couperait).
+#
 # LA REGLE D'ENVOI A CHANGE LE 3 DECEMBRE 2026 : les textes longs sans image
 # partent aussi en RCS, sauf au-dela de 459 caracteres. Les messages programmes
 # avant gardent leur canal, jusqu'au 4 janvier 2027.
@@ -64,6 +78,12 @@ tabs:
   - D · Ouverture
   - E · Réactions
   - F · Appels
+
+filters:
+  - slug: periode
+    display_name: Période d'envoi
+    type: date/all-options
+    dimension: ANALYTICS.RCS_MESSAGES_DETAIL.DATE_ENVOI
 
 cards:
 
@@ -691,15 +711,20 @@ cards:
     size_x: 8
     size_y: 3
     description: >
-      Parents à qui au moins un RCS a été envoyé ces 30 derniers jours.
+      Parents à qui au moins un RCS a été envoyé sur la période choisie ; sans
+      période, ces 30 derniers jours.
     visualization:
-      card.title: "B1 · Parents à qui un RCS est parti · 30 jours"
+      card.title: "B1 · Parents à qui un RCS est parti"
       scalar.field: Parents
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select count(distinct parent_id) as "Parents"
       from analytics.messages_rcs_sms
       where is_rcs
-        and jours_depuis_envoi between 1 and 30
+        and (jours_depuis_envoi between 1 and 30 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Parents, tous messages (30 jours)"
     tab: B · Envois
@@ -709,15 +734,19 @@ cards:
     size_x: 8
     size_y: 3
     description: >
-      Parents à qui un message du programme est parti, SMS ou RCS, ces 30 derniers
-      jours.
+      Parents à qui un message du programme est parti, SMS ou RCS, sur la période
+      choisie ; sans période, ces 30 derniers jours.
     visualization:
-      card.title: "B2 · Parents contactés en tout · 30 jours"
+      card.title: "B2 · Parents contactés en tout"
       scalar.field: Parents
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select count(distinct parent_id) as "Parents"
       from analytics.messages_rcs_sms
-      where jours_depuis_envoi between 1 and 30
+      where (jours_depuis_envoi between 1 and 30 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · RCS envoyes depuis mars 2026"
     tab: B · Envois
@@ -730,12 +759,16 @@ cards:
       Tous les RCS partis depuis le premier, le 17 mars 2026, y compris ceux
       finalement arrivés en SMS.
     visualization:
-      card.title: "B3 · RCS envoyés depuis mars 2026"
+      card.title: "B3 · RCS envoyés"
       scalar.field: RCS
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select count(*) as "RCS"
       from analytics.messages_rcs_sms
       where is_rcs
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Messages par mois et canal"
     tab: B · Envois
@@ -760,6 +793,9 @@ cards:
           color: "#C9CED6"
         RCS:
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select mois_envoi as "Mois",
              canal      as "Canal",
@@ -767,6 +803,7 @@ cards:
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-01-01'
         and not is_mois_en_cours
+        [[and {{periode}}]]
       group by 1, 2
       order by 1, 2 desc
 
@@ -795,6 +832,9 @@ cards:
       series_settings:
         "Part de RCS":
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi) as "Semaine",
              round(100.0 * count_if(is_rcs) / count(*)) as "Part de RCS"
@@ -802,6 +842,7 @@ cards:
       where date_envoi >= '2026-03-02'
         and dateadd(day, 7, dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi))
             <= dateadd(day, jours_depuis_envoi, date_envoi)
+        [[and {{periode}}]]
       group by 1
       order by 1
 
@@ -827,12 +868,16 @@ cards:
       series_settings:
         "Messages par parent":
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select mois_envoi as "Mois",
              round(count(*) / count(distinct parent_id), 1) as "Messages par parent"
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-01-01'
         and not is_mois_en_cours
+        [[and {{periode}}]]
       group by 1
       order by 1
 
@@ -873,6 +918,7 @@ cards:
           color: "#C9CED6"
         "SMS, texte court":
           color: "#949AAB"
+    filters: [periode]
     sql: |
       select mois_envoi as "Mois",
              canal || ', ' || lower(format_message) as "Type",
@@ -880,6 +926,7 @@ cards:
       from analytics.rcs_messages_detail
       where mois_envoi >= '2026-08-01'
         and not is_mois_en_cours
+        [[and {{periode}}]]
       group by 1, 2
       order by 1, 2
 
@@ -891,7 +938,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Ce vers quoi le message renvoie, 90 derniers jours. Sans lien suivi : texte
+      Ce vers quoi le message renvoie, 90 derniers jours, ou la période choisie. Sans lien suivi : texte
       seul, ou lien que l'application ne suit pas (rendez-vous, thème).
     visualization:
       card.title: "B8 · Messages selon le lien"
@@ -907,12 +954,14 @@ cards:
           color: "#C9CED6"
         "RCS":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       select lien as "Lien",
              canal as "Canal",
              count(*) as "Messages"
       from analytics.rcs_messages_detail
-      where jours_depuis_envoi between 1 and 90
+      where (jours_depuis_envoi between 1 and 90 [[or {{periode}}]])
+        [[and {{periode}}]]
       group by lien, canal
       order by lien, canal desc
 
@@ -924,7 +973,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Nombre de caractères, 90 derniers jours. Au-delà de 160, un SMS est découpé en
+      Nombre de caractères, 90 derniers jours, ou la période choisie. Au-delà de 160, un SMS est découpé en
       plusieurs. Depuis décembre, parmi les nouveaux messages, seuls les textes sans
       image de plus de 459 caractères restent en SMS.
     visualization:
@@ -941,13 +990,15 @@ cards:
           color: "#C9CED6"
         "RCS":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       select case when nb_caracteres <= 160 then '160 ou moins' when nb_caracteres <= 306 then '161 à 306'
                   when nb_caracteres <= 459 then '307 à 459' else 'Plus de 459' end as "Caractères",
              canal as "Canal",
              count(*) as "Messages"
       from analytics.rcs_messages_detail
-      where jours_depuis_envoi between 1 and 90
+      where (jours_depuis_envoi between 1 and 90 [[or {{periode}}]])
+        [[and {{periode}}]]
       group by case when nb_caracteres <= 160 then '160 ou moins' when nb_caracteres <= 306 then '161 à 306'
                   when nb_caracteres <= 459 then '307 à 459' else 'Plus de 459' end, case when nb_caracteres <= 160 then 1 when nb_caracteres <= 306 then 2
                   when nb_caracteres <= 459 then 3 else 4 end, canal
@@ -962,7 +1013,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      90 derniers jours.
+      90 derniers jours, ou la période choisie.
     visualization:
       card.title: "B10 · Messages selon le jour de la semaine"
       graph.dimensions: ["Jour", "Canal"]
@@ -977,12 +1028,14 @@ cards:
           color: "#C9CED6"
         "RCS":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       select jour as "Jour",
              canal as "Canal",
              count(*) as "Messages"
       from analytics.rcs_messages_detail
-      where jours_depuis_envoi between 1 and 90
+      where (jours_depuis_envoi between 1 and 90 [[or {{periode}}]])
+        [[and {{periode}}]]
       group by jour, jour_rang, canal
       order by jour_rang, canal desc
 
@@ -994,7 +1047,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Heure de départ, 90 derniers jours. Presque tout part à 12 h 30 et 14 h.
+      Heure de départ, 90 derniers jours, ou la période choisie. Presque tout part à 12 h 30 et 14 h.
     visualization:
       card.title: "B11 · Messages selon l'heure"
       graph.dimensions: ["Heure", "Canal"]
@@ -1009,24 +1062,26 @@ cards:
           color: "#C9CED6"
         "RCS":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       select heure || ' h' as "Heure",
              canal as "Canal",
              count(*) as "Messages"
       from analytics.rcs_messages_detail
-      where jours_depuis_envoi between 1 and 90
+      where (jours_depuis_envoi between 1 and 90 [[or {{periode}}]])
         and heure between 8 and 20
+        [[and {{periode}}]]
       group by heure || ' h', heure, canal
       order by heure, canal desc
 
-  - name: "Titre C Que devient un RCS une fois parti ? (4 semaines)"
+  - name: "Titre C Que devient un RCS une fois parti ?"
     tab: C · Réception
     display: heading
     row: 0
     col: 0
     size_x: 24
     size_y: 1
-    text: "Que devient un RCS une fois parti ? (4 semaines)"
+    text: "Que devient un RCS une fois parti ?"
 
   - name: "RCS v2 · Devenir, ouverts (4 semaines)"
     tab: C · Réception
@@ -1036,7 +1091,8 @@ cards:
     size_x: 5
     size_y: 3
     description: >
-      Accusé de lecture revenu. C'est un minimum : un quart des téléphones ne le
+      RCS des 4 dernières semaines, ou de la période choisie. Accusé de lecture
+      revenu. C'est un minimum : un quart des téléphones ne le
       renvoient jamais.
       Quatre dernières semaines. Les cinq tuiles font 100, aux arrondis près.
     visualization:
@@ -1045,11 +1101,15 @@ cards:
       column_settings:
         '["name","Part"]':
           suffix: " %"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select round(100.0 * count_if(issue = 'Ouvert') / nullif(count(*), 0)) as "Part"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
-        and jours_depuis_envoi between 1 and 28
+        and (jours_depuis_envoi between 1 and 28 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Devenir, reçus, non ouverts (4 semaines)"
     tab: C · Réception
@@ -1067,11 +1127,15 @@ cards:
       column_settings:
         '["name","Part"]':
           suffix: " %"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select round(100.0 * count_if(issue = 'Reçu') / nullif(count(*), 0)) as "Part"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
-        and jours_depuis_envoi between 1 and 28
+        and (jours_depuis_envoi between 1 and 28 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Devenir, arrivés en sms (4 semaines)"
     tab: C · Réception
@@ -1090,11 +1154,15 @@ cards:
       column_settings:
         '["name","Part"]':
           suffix: " %"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select round(100.0 * count_if(issue = 'Remis en SMS') / nullif(count(*), 0)) as "Part"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
-        and jours_depuis_envoi between 1 and 28
+        and (jours_depuis_envoi between 1 and 28 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Devenir, sans nouvelles (4 semaines)"
     tab: C · Réception
@@ -1113,11 +1181,15 @@ cards:
       column_settings:
         '["name","Part"]':
           suffix: " %"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select round(100.0 * count_if(issue = 'Sans accusé') / nullif(count(*), 0)) as "Part"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
-        and jours_depuis_envoi between 1 and 28
+        and (jours_depuis_envoi between 1 and 28 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Devenir, non reçus (4 semaines)"
     tab: C · Réception
@@ -1135,11 +1207,15 @@ cards:
       column_settings:
         '["name","Part"]':
           suffix: " %"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select round(100.0 * count_if(issue = 'Non reçu') / nullif(count(*), 0)) as "Part"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
-        and jours_depuis_envoi between 1 and 28
+        and (jours_depuis_envoi between 1 and 28 [[or {{periode}}]])
+        [[and {{periode}}]]
 
   - name: "RCS v2 · Devenir par semaine"
     tab: C · Réception
@@ -1175,6 +1251,9 @@ cards:
           title: Sans nouvelles
         Non reçu:
           color: "#EF8C8C"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi) as "Semaine",
              issue    as "Devenir",
@@ -1183,6 +1262,7 @@ cards:
       where is_accuses_exploitables
         and dateadd(day, 7, dateadd(day, 1 - dayofweekiso(date_envoi), date_envoi))
             <= dateadd(day, jours_depuis_envoi, date_envoi)
+        [[and {{periode}}]]
       group by 1, 2
       order by 1, case issue when 'Ouvert' then 1 when 'Reçu' then 2
                                when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
@@ -1220,12 +1300,16 @@ cards:
           title: Sans nouvelles
         Non reçu:
           color: "#EF8C8C"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select taille_envoi as "Messages partis ensemble",
              issue        as "Devenir",
              count(*)     as "RCS"
       from analytics.messages_rcs_sms
       where is_accuses_exploitables
+        [[and {{periode}}]]
       group by taille_envoi, taille_envoi_rang, issue
       order by taille_envoi_rang, case issue when 'Ouvert' then 1 when 'Reçu' then 2
                                when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
@@ -1263,6 +1347,7 @@ cards:
           title: Sans nouvelles
         "Non reçu":
           color: "#EF8C8C"
+    filters: [periode]
     sql: |
       select iff(telephone_rang = 3, 'Sans RCS', telephone) as "Téléphone",
              issue as "Devenir",
@@ -1270,6 +1355,7 @@ cards:
       from analytics.rcs_messages_detail
       where is_rcs
         and telephone_rang <= 3
+        [[and {{periode}}]]
       group by telephone, telephone_rang, issue
       order by telephone_rang, case issue when 'Ouvert' then 1 when 'Reçu' then 2
                                        when 'Remis en SMS' then 3 when 'Sans accusé' then 4 else 5 end
@@ -1340,6 +1426,7 @@ cards:
       series_settings:
         "Sans RCS":
           color: "#F9D45C"
+    filters: [periode]
     sql: |
       select departement as "Département",
              round(100.0 * count(distinct iff(telephone_rang = 3, parent_id, null))
@@ -1348,6 +1435,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang is not null
         and departement <> 'Inconnu'
+        [[and {{periode}}]]
       group by 1
       having count(distinct parent_id) >= 100
       order by 2 desc
@@ -1386,6 +1474,9 @@ cards:
           color: "#C9CED6"
         RCS:
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select mois_envoi as "Mois",
              round(100.0 * count_if(not is_rcs and issue = 'Non reçu')
@@ -1396,6 +1487,7 @@ cards:
       where mois_envoi >= '2026-07-01'
         and not is_mois_en_cours
         and (not is_rcs or is_accuses_exploitables)
+        [[and {{periode}}]]
       group by 1
       order by 1
 
@@ -1407,7 +1499,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Motif donné par l'opérateur, 90 derniers jours. Téléphone injoignable : éteint
+      Motif donné par l'opérateur, 90 derniers jours, ou la période choisie. Téléphone injoignable : éteint
       ou hors réseau. Délai de remise dépassé : le message a expiré avant d'arriver.
       Les échecs sans motif ne sont pas comptés.
     visualization:
@@ -1421,6 +1513,9 @@ cards:
       series_settings:
         RCS non reçus:
           color: "#EF8C8C"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
     sql: |
       select motif_echec as "Motif",
              count(*)    as "RCS non reçus"
@@ -1428,7 +1523,8 @@ cards:
       where is_accuses_exploitables
         and issue = 'Non reçu'
         and motif_echec is not null
-        and jours_depuis_envoi between 1 and 90
+        and (jours_depuis_envoi between 1 and 90 [[or {{periode}}]])
+        [[and {{periode}}]]
       group by 1
       order by 2 desc
 
@@ -1466,6 +1562,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select mois_envoi as "Mois",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1474,6 +1571,7 @@ cards:
       where telephone_rang = 1
         and is_rcs
         and not is_mois_en_cours
+        [[and {{periode}}]]
       group by mois_envoi
       having count(*) >= 200
       order by mois_envoi
@@ -1501,6 +1599,7 @@ cards:
       series_settings:
         "Part":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select case when delai_ouverture_minutes < 10 then 'Moins de 10 min'
                   when delai_ouverture_minutes < 60 then '10 min à 1 h'
@@ -1511,6 +1610,7 @@ cards:
              round(100.0 * ratio_to_report(count(*)) over ()) as "Part"
       from analytics.rcs_messages_detail
       where issue = 'Ouvert'
+        [[and {{periode}}]]
       group by 1
       order by min(delai_ouverture_minutes)
 
@@ -1537,6 +1637,7 @@ cards:
       series_settings:
         "Parents":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       with parents as (
           select parent_id,
@@ -1544,6 +1645,7 @@ cards:
           from analytics.rcs_messages_detail
           where telephone_rang = 1
             and is_rcs
+            [[and {{periode}}]]
           group by 1
       )
       select case when part < 0.25 then 'Moins d''un quart' when part < 0.5 then 'Un quart à la moitié'
@@ -1579,6 +1681,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select mois_de_programme as "Mois de programme",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1587,6 +1690,7 @@ cards:
       where telephone_rang = 1
         and is_rcs
         and mois_de_programme between 1 and 12
+        [[and {{periode}}]]
       group by mois_de_programme
       having count(*) >= 200
       order by mois_de_programme
@@ -1626,6 +1730,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select format_message as "Format",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1633,6 +1738,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by format_message
       having count(*) >= 200
       order by format_message
@@ -1662,6 +1768,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select lien as "Lien",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1669,6 +1776,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by lien
       having count(*) >= 200
       order by lien
@@ -1699,6 +1807,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select jour as "Jour",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1706,6 +1815,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by jour, jour_rang
       having count(*) >= 200
       order by jour_rang
@@ -1736,6 +1846,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select heure || ' h' as "Heure",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1743,6 +1854,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by heure || ' h', heure
       having count(*) >= 200
       order by heure
@@ -1772,6 +1884,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select departement as "Département",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1780,6 +1893,7 @@ cards:
       where telephone_rang = 1
         and is_rcs
         and departement <> 'Inconnu'
+        [[and {{periode}}]]
       group by departement
       having count(*) >= 1000
       order by departement
@@ -1809,6 +1923,7 @@ cards:
       series_settings:
         "RCS ouverts":
           color: "#88BF4D"
+    filters: [periode]
     sql: |
       select parent_rang as "Parent",
              round(100.0 * count_if(issue = 'Ouvert') / count(*)) as "RCS ouverts",
@@ -1816,6 +1931,7 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by parent_rang
       having count(*) >= 200
       order by parent_rang
@@ -1853,6 +1969,7 @@ cards:
       series_settings:
         "Pour 1 000 RCS":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       with total as (
           select count(*)                            as n,
@@ -1864,6 +1981,7 @@ cards:
             and is_recul_video_complet
             and telephone_rang = 1
             and is_rcs
+            [[and {{periode}}]]
       )
       select 'Envoyés' as "Étape", 1000 as "Pour 1 000 RCS", 1 as "Rang" from total
       union all
@@ -1898,6 +2016,7 @@ cards:
       series_settings:
         "Vidéos lancées":
           color: "#509EE3"
+    filters: [periode]
     sql: |
       select iff(issue = 'Ouvert', 'Ouvert', 'Pas d''ouverture connue') as "Message",
              round(1000 * count_if(is_video_lancee) / count(*)) as "Vidéos lancées"
@@ -1906,6 +2025,7 @@ cards:
         and is_recul_video_complet
         and telephone_rang = 1
         and is_rcs
+        [[and {{periode}}]]
       group by 1
       order by 1
 
@@ -1918,12 +2038,17 @@ cards:
     size_y: 7
     description: >
       Vidéos envoyées au moins 200 fois en RCS depuis le 13 juillet 2026, de la plus à
-      la moins lancée. Le titre vient de l'appli vidéo ; il manque pour certaines.
+      la moins lancée. Titre de l'appli vidéo (« Sans titre » s'il manque), module et
+      semaine du message qui porte le lien. Une même activité existe en une vidéo par
+      âge : l'âge est celui, médian, des enfants qui l'ont reçue.
     visualization:
       card.title: "E6 · Vidéos les plus lancées"
       table.pivot: false
+    filters: [periode]
     sql: |
       select contenu as "Vidéo",
+             contenu_module as "Module",
+             contenu_age as "Âge des enfants",
              count(*) as "RCS envoyés",
              round(1000 * count_if(is_video_lancee) / count(*)) as "Lancées pour 1 000",
              round(100.0 * count_if(telephone_rang = 1 and issue = 'Ouvert')
@@ -1932,9 +2057,10 @@ cards:
       where is_message_video
         and is_recul_video_complet
         and is_rcs
-      group by 1
+        [[and {{periode}}]]
+      group by contenu_id, 1, 2, 3
       having count(*) >= 200
-      order by 3 desc
+      order by 5 desc
 
   - name: "Titre E Les rendez-vous"
     tab: E · Réactions
@@ -2057,6 +2183,9 @@ cards:
           color: "#C9CED6"
         "RCS":
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_REPONSES_MOIS.MOIS
     sql: |
       select mois as "Mois",
              nb_reponses_hors_stop - nb_reponses_rcs as "SMS",
@@ -2064,6 +2193,7 @@ cards:
       from analytics.messages_reponses_mois
       where not is_mois_en_cours
         and mois >= '2026-01-01'
+        [[and {{periode}}]]
       order by 1
 
   - name: "RCS v2 · Parents qui repondent"
@@ -2088,12 +2218,16 @@ cards:
       series_settings:
         "Parents qui écrivent":
           color: "#509EE3"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_REPONSES_MOIS.MOIS
     sql: |
       select mois as "Mois",
              round(100.0 * nb_parents_repondants / nullif(nb_parents_destinataires, 0), 1) as "Parents qui écrivent"
       from analytics.messages_reponses_mois
       where not is_mois_en_cours
         and mois >= '2026-01-01'
+        [[and {{periode}}]]
       order by 1
 
   - name: "RCS v2 · Demandes d'arret"
@@ -2119,12 +2253,16 @@ cards:
       series_settings:
         STOP:
           color: "#EF8C8C"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_REPONSES_MOIS.MOIS
     sql: |
       select mois    as "Mois",
              nb_stop as "STOP"
       from analytics.messages_reponses_mois
       where not is_mois_en_cours
         and mois >= '2026-01-01'
+        [[and {{periode}}]]
       order by 1
 
   - name: "Titre F Les appels ont-ils changé avec le RCS ?"

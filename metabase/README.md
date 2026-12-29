@@ -122,6 +122,14 @@ seul argument. Afficher quelque part les dates effectivement retenues (une
 tuile suffit), le lecteur ne voit sinon qu’un champ vide. Voir
 l’onglet « Comparer deux dates » de `sources_a_relancer.yml`.
 
+**Une période se déclare en field filter de date**, sur une colonne date :
+`type: date/all-options` avec une `dimension`. Le lecteur a alors tout le
+sélecteur de Metabase (dates fixes, relatives, mois…), et le tag s'écrit comme
+pour un filtre catégoriel, `[[and {{periode}}]]`. Une carte qui a sa propre
+fenêtre glissante la remplace par la période choisie en posant le tag une
+seconde fois : `(jours_depuis_envoi between 1 and 90 [[or {{periode}}]])`. Vide,
+la fenêtre s'applique ; remplie, la période seule. Voir `rcs_v2.yml`.
+
 **Un filtre peut porter sur des cartes qui lisent des tables différentes.** Sa
 `dimension` vaut par défaut pour toutes les cartes ; une carte qui lit une
 autre table la surcharge :

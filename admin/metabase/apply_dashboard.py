@@ -448,6 +448,10 @@ def applique(spec, mb, collection_id, base_id, champs, connues, tables):
             param.update({"type": "date/single", "sectionId": "date"})
         elif est_variable(f):
             param.update({"type": "number/=", "sectionId": "number", "default": [f["default"]]})
+        elif est_date(f):
+            # Field filter sur une colonne date (`type: date/all-options`) : sans
+            # la section « date », Metabase propose un champ de texte.
+            param["sectionId"] = "date"
         parametres.append(param)
     variables = {f["slug"] for f in spec.get("filters", []) if est_variable(f)}
 
