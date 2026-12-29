@@ -61,7 +61,7 @@
 # CE QU'ON EN RETIENT (demande du 2026-12-29 : « pour chaque onglet une petite
 # analyse avec des reco pour ameliorer notre communication avec les familles »).
 # Un bloc de texte en bas de chaque onglet, l'essentiel compris (en bas, pour ne
-# pas toucher la page validee) : 2 ou 3 puces, UNIQUEMENT ce qui est actionnable
+# pas toucher la page validee) : 2 a 5 puces, UNIQUEMENT ce qui est actionnable
 # (« focalise toi sur ce qui est actionnable », meme jour) : l'action en gras,
 # le chiffre qui la justifie derriere. Pas de constat sans action. TEXTE FIGE, date en pied : a relire quand les chiffres bougent. Le plus
 # fragile est C (echecs RCS de decembre, 9 a 14 sur 100 contre 4 en SMS, surtout
@@ -538,12 +538,13 @@ cards:
     row: 37
     col: 0
     size_x: 24
-    size_y: 4
+    size_y: 5
     text: |
       **Ce qu'on peut faire**
 
       - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 parent sur 7) : avec le RCS, ils prennent moins de rendez-vous (26 sur 100 contre 36).
       - **Signaler à l'équipe de l'application et à Spot-Hit les RCS non reçus** : environ 1 sur 10 depuis décembre, contre 1 SMS sur 25.
+      - **Faire découvrir l'appli vidéo pendant l'appel** : 7 familles sur 10 n'ont lancé aucune des vidéos reçues (onglet E).
       - **Travailler le contenu des messages plutôt que le canal** : quand il arrive, le RCS fait réagir autant que le SMS, pas plus.
 
       *Lecture du 29 décembre 2026.*
@@ -728,12 +729,14 @@ cards:
     row: 29
     col: 0
     size_x: 24
-    size_y: 4
+    size_y: 6
     text: |
       **Ce qu'on peut faire**
 
       - **Envoyer l'invitation au rendez-vous en SMS aux téléphones sans RCS** : dans les 24 heures, 4 familles sur 100 réservent, contre 16 quand l'invitation part en SMS.
-      - **Garder les relances** : 1 famille sur 4 réserve entre le 2e et le 7e jour, quel que soit le canal.
+      - **Garder ce qui relance la famille le surlendemain** : 1 rendez-vous sur 3 est pris le jour de l'invitation, 1 sur 4 deux jours après, quel que soit le canal.
+      - **Tester une relance en milieu de semaine** : à partir du 4e jour, il ne se prend presque plus de rendez-vous (2 sur 10).
+      - **Ne pas compter sur la répétition seule** : la 3e invitation d'une famille fait moins réserver que la 1re (34 sur 100 contre 40) → passer par l'accompagnante.
       - **Lancer un tirage au sort sur les vidéos**, carte avec image contre SMS (environ 30 000 messages de chaque côté) : c'est le seul point qui n'est pas tranché.
 
       *Lecture du 29 décembre 2026.*
@@ -1121,10 +1124,12 @@ cards:
     row: 40
     col: 0
     size_x: 24
-    size_y: 4
+    size_y: 5
     text: |
       **Ce qu'on peut faire**
 
+      - **Envoyer le mardi la vidéo la plus importante de la semaine** : 48 vidéos lancées pour 1 000 messages le mardi, contre 27 le jeudi et 34 le samedi.
+      - **Garder les messages avec vidéo sous 300 caractères** : au-delà, 25 vidéos lancées pour 1 000, contre 44 à 47 pour les plus courts (peu de messages longs : à confirmer).
       - **Tester une autre heure d'envoi sur une partie des familles tirée au sort** : presque tout part à 12 h 30 et 14 h, et rien ne dit que c'est le meilleur moment.
       - **Regarder chaque semaine la part des RCS non reçus** (onglet C) : deux messages sur trois partent en RCS depuis le 3 décembre.
 
@@ -1589,13 +1594,15 @@ cards:
     row: 34
     col: 0
     size_x: 24
-    size_y: 5
+    size_y: 7
     text: |
       **Ce qu'on peut faire**
 
       - **Signaler les RCS non reçus à l'équipe de l'application et à Spot-Hit** : 9 à 14 sur 100 depuis décembre, contre 4 SMS sur 100, surtout pour « incident chez l'opérateur ».
       - **Renvoyer les textes longs en SMS en attendant** : passés en RCS le 3 décembre, 14 sur 100 ne sont pas reçus, deux fois plus que les textes courts.
+      - **Faire vérifier le SMS de remplacement des petits envois** : en décembre, il ne part que dans les envois de plus de 2 000 messages (24 sur 100). Dans les autres, 11 à 15 RCS sur 100 restent non reçus, sans SMS à la place.
       - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 sur 7, connus par le tableau des téléphones) : plus de la moitié de leurs RCS ne sont pas reçus.
+      - **Donner aux accompagnantes la liste des parents à qui rien n'arrive, pour vérifier le numéro à l'appel** : en 30 jours, 132 parents n'ont reçu aucun message et 343 moins d'un sur deux. Un parent sur dix concentre 7 échecs sur 10.
 
       *Lecture du 29 décembre 2026.*
 
@@ -2354,12 +2361,14 @@ cards:
     row: 38
     col: 0
     size_x: 24
-    size_y: 5
+    size_y: 7
     text: |
       **Ce qu'on peut faire**
 
+      - **Présenter l'appli vidéo pendant l'appel et aider à lancer une première vidéo** : 7 familles sur 10 n'ont lancé aucune vidéo, et 1 sur 10 fait à elle seule 6 lancements sur 10.
+      - **Placer les vidéos les plus importantes au début du programme et au début de chaque module** : 58 à 113 lancées pour 1 000 les trois premiers mois, 23 à 35 après le sixième ; 61 la première semaine d'un module, 31 à 36 les suivantes.
+      - **Revoir les messages vidéo des familles d'enfants de plus de 2 ans et demi** : 21 vidéos lancées pour 1 000, contre 56 pour les bébés de moins d'un an.
       - **Soigner l'accroche des messages avec vidéo** : sur 1 000 RCS, 627 sont ouverts mais 42 seulement mènent à une vidéo lancée.
-      - **Placer les vidéos les plus importantes dans le premier message d'un module, et leur donner un titre dans l'appli vidéo** : ce sont souvent les plus lancées (jusqu'à 200 pour 1 000).
       - **Vérifier que les accompagnantes voient et traitent les réponses écrites dans le fil RCS** : 4 réponses sur 10 y arrivent désormais.
 
       *Lecture du 29 décembre 2026.*
@@ -2594,11 +2603,12 @@ cards:
     row: 24
     col: 0
     size_x: 24
-    size_y: 4
+    size_y: 5
     text: |
       **Ce qu'on peut faire**
 
-      - **Transmettre à l'accompagnante, avant l'appel, les familles qui n'ouvrent plus leurs RCS** : elles sont moins souvent jointes (58 à 60 sur 100 contre 65) et réservent moins (31 contre 42).
+      - **Obtenir le rendez-vous avant tout, au besoin de vive voix** : avec un rendez-vous, 82 appels sur 100 sont OK, contre 52 sans. C'est vrai aussi des familles qui n'ouvrent aucun RCS (83).
+      - **Transmettre à l'accompagnante, avant l'appel, les familles qui n'ouvrent plus leurs RCS** : elles réservent moins (31 sur 100 contre 42) et sont moins souvent jointes (58 à 60 contre 65).
       - **Prévoir une tentative d'appel de plus pour les familles au téléphone sans RCS** : 59 appels OK sur 100, contre 67.
 
       *Lecture du 29 décembre 2026.*
