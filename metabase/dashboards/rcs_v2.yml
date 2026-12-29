@@ -151,7 +151,7 @@ cards:
     description: >
       Sur cent messages partis dans le mois, combien sont partis en RCS. D'abord
       les messages avec image (mars 2026), puis les textes courts (août), puis
-      les textes longs (décembre). Le mois en cours n'est pas tracé.
+      les textes longs (décembre). Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: Mois par mois
       graph.dimensions: [Mois]
@@ -174,7 +174,6 @@ cards:
              round(100.0 * count_if(is_rcs) / nullif(count(*), 0))       as "Part de RCS"
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-03-01'
-        and not is_mois_en_cours
       group by 1
       order by 1
 
@@ -847,7 +846,6 @@ cards:
              count(*)   as "Messages"
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-01-01'
-        and not is_mois_en_cours
         [[and {{periode}}]]
       group by 1, 2
       order by 1, 2 desc
@@ -900,7 +898,7 @@ cards:
     size_y: 7
     description: >
       Nombre moyen de messages envoyés à chaque parent contacté dans le mois, SMS et
-      RCS. Le mois en cours n'est pas tracé.
+      RCS. Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "B6 · Messages envoyés par parent et par mois"
       graph.dimensions: ["Mois"]
@@ -921,7 +919,6 @@ cards:
              round(count(*) / count(distinct parent_id), 1) as "Messages par parent"
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-01-01'
-        and not is_mois_en_cours
         [[and {{periode}}]]
       group by 1
       order by 1
@@ -944,7 +941,7 @@ cards:
     size_y: 7
     description: >
       Court : 160 octets ou moins, un accent compte double. Long : au-delà, le plus
-      souvent avec une image en RCS. Août à dernier mois complet.
+      souvent avec une image en RCS. Depuis août ; le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "B7 · Textes courts et textes longs"
       graph.dimensions: ["Mois", "Type"]
@@ -970,7 +967,6 @@ cards:
              count(*) as "Messages"
       from analytics.rcs_messages_detail
       where mois_envoi >= '2026-08-01'
-        and not is_mois_en_cours
         [[and {{periode}}]]
       group by 1, 2
       order by 1, 2
@@ -1519,7 +1515,7 @@ cards:
     description: >
       Sur cent messages partis dans le mois, combien sont déclarés en échec. Pour le
       RCS c'est un maximum : une partie arrive ensuite en SMS. Juillet 2026 ne compte
-      les RCS qu'à partir du 13. Le mois en cours n'est pas tracé.
+      les RCS qu'à partir du 13. Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "C11 · Messages non reçus"
       graph.dimensions: [Mois]
@@ -1545,7 +1541,6 @@ cards:
                    / nullif(count_if(is_rcs), 0), 1)     as "RCS"
       from analytics.messages_rcs_sms
       where mois_envoi >= '2026-07-01'
-        and not is_mois_en_cours
         and (not is_rcs or is_accuses_exploitables)
         [[and {{periode}}]]
       group by 1
@@ -1621,7 +1616,7 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Sur cent RCS envoyés, combien sont ouverts. Le mois en cours n'est pas tracé.
+      Sur cent RCS envoyés, combien sont ouverts. Le mois en cours est tracé, encore incomplet.
       Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
       juillet 2026.
     visualization:
@@ -1646,7 +1641,6 @@ cards:
       from analytics.rcs_messages_detail
       where telephone_rang = 1
         and is_rcs
-        and not is_mois_en_cours
         [[and {{periode}}]]
       group by mois_envoi
       having count(*) >= 200
@@ -2018,12 +2012,15 @@ cards:
     row: 37
     col: 0
     size_x: 24
-    size_y: 4
+    size_y: 7
     text: |
       **Ce qu'on peut faire**
 
+      - **Repérer dès les premières semaines les parents qui n'ouvrent presque rien, et les signaler à leur accompagnante** : l'habitude se prend tôt, 6 sur 10 n'ouvrent toujours presque rien ensuite. Un appel ou un message personnel plutôt qu'un message de plus.
+      - **Demander le numéro du second parent et écrire aux deux** : dans les familles où les deux reçoivent, 4 sur 100 n'ouvrent rien, contre 16 quand un seul parent reçoit.
       - **Attendre plus d'un jour avant de relancer** : 1 RCS ouvert sur 4 l'est plus d'un jour après l'envoi.
-      - **Signaler à leur accompagnante les parents qui n'ouvrent presque rien** (15 sur 100) : un appel ou un message personnel plutôt qu'un message de plus.
+      - **Tester un envoi à 18 h sur une partie des familles tirée au sort** : à 18 h, 1 RCS ouvert sur 2 l'est dans l'heure, contre 1 sur 3 à 12 h 30 et 14 h. Ce ne sont pas les mêmes messages : à vérifier avant de généraliser.
+      - **Régler les RCS qui arrivent en SMS** (onglet C) : l'ouverture est tombée de 66 à 57 sur 100 en décembre, parce que 9 à 16 RCS sur 100 arrivent en SMS même sur les téléphones compatibles.
 
       *Lecture du 29 décembre 2026.*
 
@@ -2235,7 +2232,6 @@ cards:
     sql: |
       with mois as (
           select mois,
-                 is_mois_en_cours,
                  round(1000.0 * nb_reponses_hors_stop / nullif(nb_messages_envoyes, 0), 1) as reponses
           from analytics.messages_reponses_mois
       )
@@ -2245,7 +2241,6 @@ cards:
       from mois as actuel
       inner join mois as precedent
           on precedent.mois = dateadd(month, -12, actuel.mois)
-      where not actuel.is_mois_en_cours
       qualify row_number() over (order by actuel.mois desc) <= 12
       order by 1
 
@@ -2259,7 +2254,7 @@ cards:
     description: >
       Messages écrits par les parents, hors STOP, selon l'endroit où ils ont
       répondu. Le fil RCS n'est distingué que depuis juillet 2026. Le mois en cours
-      n'est pas tracé.
+      est tracé, encore incomplet.
     visualization:
       card.title: "E9 · Réponses dans le fil SMS ou RCS"
       graph.dimensions: ["Mois"]
@@ -2282,8 +2277,7 @@ cards:
              nb_reponses_hors_stop - nb_reponses_rcs as "SMS",
              nb_reponses_rcs as "RCS"
       from analytics.messages_reponses_mois
-      where not is_mois_en_cours
-        and mois >= '2026-01-01'
+      where mois >= '2026-01-01'
         [[and {{periode}}]]
       order by 1
 
@@ -2296,7 +2290,7 @@ cards:
     size_y: 7
     description: >
       Sur cent parents contactés dans le mois, combien ont écrit au moins un message,
-      STOP compris. Le mois en cours n'est pas tracé.
+      STOP compris. Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "E10 · Parents qui écrivent chaque mois"
       graph.dimensions: ["Mois"]
@@ -2316,8 +2310,7 @@ cards:
       select mois as "Mois",
              round(100.0 * nb_parents_repondants / nullif(nb_parents_destinataires, 0), 1) as "Parents qui écrivent"
       from analytics.messages_reponses_mois
-      where not is_mois_en_cours
-        and mois >= '2026-01-01'
+      where mois >= '2026-01-01'
         [[and {{periode}}]]
       order by 1
 
@@ -2331,7 +2324,7 @@ cards:
     description: >
       Nombre de STOP reçus chaque mois. Ils sont peu nombreux : une variation de
       quelques STOP ne veut rien dire. Un STOP écrit dans un fil RCS n'est enregistré
-      comme tel que depuis décembre 2026. Le mois en cours n'est pas tracé.
+      comme tel que depuis décembre 2026. Le mois en cours est tracé, encore incomplet.
     visualization:
       card.title: "E11 · Demandes d'arrêt (STOP)"
       graph.dimensions: [Mois]
@@ -2351,8 +2344,7 @@ cards:
       select mois    as "Mois",
              nb_stop as "STOP"
       from analytics.messages_reponses_mois
-      where not is_mois_en_cours
-        and mois >= '2026-01-01'
+      where mois >= '2026-01-01'
         [[and {{periode}}]]
       order by 1
 
