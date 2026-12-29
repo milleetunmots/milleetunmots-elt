@@ -14,6 +14,12 @@
 # Consequence : la part des familles par langue n'est pas calculable en une
 # etape MBQL (pas de total sur l'ensemble) ; le classement affiche des familles.
 #
+# NOMS DES CARTES : convention du 86, prefixe de la table lue puis type de
+# carte -- « TMP » = fact.mecene, [Metric] pour un chiffre, [Chart] pour un
+# graphique. Le nom s'affiche tel quel (pas de card.title), comme sur le 86.
+# Renommer une carte : d'abord dans Metabase, puis ici, sinon l'apply en cree
+# une nouvelle et laisse l'ancienne orpheline sur le 86.
+#
 # MEMES FILTRES QUE LE 86. Les douze filtres famille / source du 86 sont repris
 # en field filters sur les memes colonnes de FACT.MECENE, pour que le
 # branchement sur le 86 se fasse colonne pour colonne. Sur le 86, « enfant
@@ -95,7 +101,7 @@ filters:
 
 cards:
 
-  - name: Langues · Familles plurilingues
+  - name: TMP [Metric] Familles plurilingues
     display: scalar
     row: 0
     col: 0
@@ -106,7 +112,6 @@ cards:
       Familles qui parlent au moins deux langues à la maison, parmi celles
       qui ont répondu à la question.
     visualization:
-      card.title: Familles plurilingues
       column_settings:
         '["name","plurilingues"]':
           number_style: percent
@@ -121,7 +126,7 @@ cards:
             - [distinct, [champ, FACT.MECENE.FAMILY_ID]]
           - {name: plurilingues, display-name: Familles plurilingues}
 
-  - name: Langues · Familles ayant repondu
+  - name: TMP [Metric] Familles ayant répondu
     display: scalar
     row: 4
     col: 0
@@ -132,14 +137,13 @@ cards:
       Familles qui ont répondu à la question « parlez-vous plusieurs
       langues à la maison ? ». Base des pourcentages.
     visualization:
-      card.title: Familles ayant répondu
     mbql:
       source-table: FACT.MECENE
       filter: [not-null, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]
       aggregation:
         - [aggregation-options, [distinct, [champ, FACT.MECENE.FAMILY_ID]], {name: familles, display-name: Familles ayant répondu}]
 
-  - name: Langues · Nombre de langues a la maison
+  - name: TMP [Chart] Langues parlées à la maison
     display: pie
     row: 0
     col: 6
@@ -150,7 +154,6 @@ cards:
       Familles ayant répondu à la question. Le français est toujours compté.
       « Langues non précisées » : plurilingue, sans langue écrite.
     visualization:
-      card.title: Langues parlées à la maison
       pie.dimension: LANGUAGES_AT_HOME_BUCKET
       pie.metric: familles
       pie.percent_visibility: inside
@@ -173,7 +176,7 @@ cards:
         - [aggregation-options, [distinct, [champ, FACT.MECENE.FAMILY_ID]], {name: familles, display-name: Familles}]
       order-by: [[asc, [champ, FACT.MECENE.LANGUAGES_AT_HOME_BUCKET]]]
 
-  - name: Langues · Langues les plus parlees
+  - name: TMP [Chart] Langues les plus parlées
     display: row
     row: 0
     col: 15
@@ -184,7 +187,6 @@ cards:
       Familles qui citent chaque langue, hors français. Les dialectes sont
       regroupés (arabe marocain, algérien… sous « Arabe »).
     visualization:
-      card.title: Langues les plus parlées
       graph.dimensions: [LANGUAGE_LABEL]
       graph.metrics: [familles]
       graph.show_values: true
