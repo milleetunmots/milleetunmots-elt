@@ -58,6 +58,19 @@
 # l'onglet F (comptent des sessions d'appel, pas des messages), E8 (compare a
 # l'annee d'avant, que le filtre couperait).
 #
+# CE QU'ON EN RETIENT (demande du 2026-12-29 : « pour chaque onglet une petite
+# analyse avec des reco pour ameliorer notre communication avec les familles »).
+# Un bloc de texte en bas de chaque onglet, l'essentiel compris (en bas, pour ne
+# pas toucher la page validee) : 2 ou 3 puces, UNIQUEMENT ce qui est actionnable
+# (« focalise toi sur ce qui est actionnable », meme jour) : l'action en gras,
+# le chiffre qui la justifie derriere. Pas de constat sans action. TEXTE FIGE, date en pied : a relire quand les chiffres bougent. Le plus
+# fragile est C (echecs RCS de decembre, 9 a 14 sur 100 contre 4 en SMS, surtout
+# « incident chez l'operateur », deux fois plus sur les textes longs) : une partie
+# etait cachee dans les « sans accuse » jusqu'au correctif de debut decembre, la
+# part nouvelle n'est pas etablie. Chiffres des blocs A et C absents des cartes :
+# requetes de l'enquete du 2026-12-29 (rendez-vous a 24 h par telephone, echecs
+# par semaine et par longueur), non versionnees.
+#
 # LA REGLE D'ENVOI A CHANGE LE 3 DECEMBRE 2026 : les textes longs sans image
 # partent aussi en RCS, sauf au-dela de 459 caracteres. Les messages programmes
 # avant gardent leur canal, jusqu'au 4 janvier 2027.
@@ -520,6 +533,22 @@ cards:
       group by canal
       order by canal desc
 
+  - name: "Ce qu'on en retient Essentiel"
+    tab: L'essentiel
+    display: text
+    row: 37
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 parent sur 7) : avec le RCS, ils prennent moins de rendez-vous (26 sur 100 contre 36).
+      - **Signaler à l'équipe de l'application et à Spot-Hit les RCS non reçus** : environ 1 sur 10 depuis décembre, contre 1 SMS sur 25.
+      - **Travailler le contenu des messages plutôt que le canal** : quand il arrive, le RCS fait réagir autant que le SMS, pas plus.
+
+      *Lecture du 29 décembre 2026.*
+
   - name: "Titre A tirage"
     tab: A · SMS contre RCS
     display: heading
@@ -693,6 +722,22 @@ cards:
       from analytics.rcs_comparaisons
       where methode = 'Avant / après'
       order by rang
+
+  - name: "Ce qu'on en retient A"
+    tab: A · SMS contre RCS
+    display: text
+    row: 29
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Envoyer l'invitation au rendez-vous en SMS aux téléphones sans RCS** : dans les 24 heures, 4 familles sur 100 réservent, contre 16 quand l'invitation part en SMS.
+      - **Garder les relances** : 1 famille sur 4 réserve entre le 2e et le 7e jour, quel que soit le canal.
+      - **Lancer un tirage au sort sur les vidéos**, carte avec image contre SMS (environ 30 000 messages de chaque côté) : c'est le seul point qui n'est pas tranché.
+
+      *Lecture du 29 décembre 2026.*
 
   - name: "Titre B Combien de messages, à combien de parents ?"
     tab: B · Envois
@@ -1073,6 +1118,21 @@ cards:
         [[and {{periode}}]]
       group by heure || ' h', heure, canal
       order by heure, canal desc
+
+  - name: "Ce qu'on en retient B"
+    tab: B · Envois
+    display: text
+    row: 40
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Tester une autre heure d'envoi sur une partie des familles tirée au sort** : presque tout part à 12 h 30 et 14 h, et rien ne dit que c'est le meilleur moment.
+      - **Regarder chaque semaine la part des RCS non reçus** (onglet C) : deux messages sur trois partent en RCS depuis le 3 décembre.
+
+      *Lecture du 29 décembre 2026.*
 
   - name: "Titre C Que devient un RCS une fois parti ?"
     tab: C · Réception
@@ -1528,6 +1588,22 @@ cards:
       group by 1
       order by 2 desc
 
+  - name: "Ce qu'on en retient C"
+    tab: C · Réception
+    display: text
+    row: 34
+    col: 0
+    size_x: 24
+    size_y: 5
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Signaler les RCS non reçus à l'équipe de l'application et à Spot-Hit** : 9 à 14 sur 100 depuis décembre, contre 4 SMS sur 100, surtout pour « incident chez l'opérateur ».
+      - **Renvoyer les textes longs en SMS en attendant** : passés en RCS le 3 décembre, 14 sur 100 ne sont pas reçus, deux fois plus que les textes courts.
+      - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 sur 7, connus par le tableau des téléphones) : plus de la moitié de leurs RCS ne sont pas reçus.
+
+      *Lecture du 29 décembre 2026.*
+
   - name: "Titre D Les parents ouvrent-ils leurs RCS ?"
     tab: D · Ouverture
     display: heading
@@ -1936,6 +2012,21 @@ cards:
       having count(*) >= 200
       order by parent_rang
 
+  - name: "Ce qu'on en retient D"
+    tab: D · Ouverture
+    display: text
+    row: 37
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Attendre plus d'un jour avant de relancer** : 1 RCS ouvert sur 4 l'est plus d'un jour après l'envoi.
+      - **Signaler à leur accompagnante les parents qui n'ouvrent presque rien** (15 sur 100) : un appel ou un message personnel plutôt qu'un message de plus.
+
+      *Lecture du 29 décembre 2026.*
+
   - name: "Titre E Les vidéos"
     tab: E · Réactions
     display: heading
@@ -2265,6 +2356,22 @@ cards:
         [[and {{periode}}]]
       order by 1
 
+  - name: "Ce qu'on en retient E"
+    tab: E · Réactions
+    display: text
+    row: 38
+    col: 0
+    size_x: 24
+    size_y: 5
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Soigner l'accroche des messages avec vidéo** : sur 1 000 RCS, 627 sont ouverts mais 42 seulement mènent à une vidéo lancée.
+      - **Placer les vidéos les plus importantes dans le premier message d'un module, et leur donner un titre dans l'appli vidéo** : ce sont souvent les plus lancées (jusqu'à 200 pour 1 000).
+      - **Vérifier que les accompagnantes voient et traitent les réponses écrites dans le fil RCS** : 4 réponses sur 10 y arrivent désormais.
+
+      *Lecture du 29 décembre 2026.*
+
   - name: "Titre F Les appels ont-ils changé avec le RCS ?"
     tab: F · Appels
     display: heading
@@ -2488,3 +2595,18 @@ cards:
       group by 1
       order by case lecture_rcs when 'Aucun RCS ouvert' then 1
                                 when 'Moins de la moitié ouverts' then 2 else 3 end
+
+  - name: "Ce qu'on en retient F"
+    tab: F · Appels
+    display: text
+    row: 24
+    col: 0
+    size_x: 24
+    size_y: 4
+    text: |
+      **Ce qu'on peut faire**
+
+      - **Transmettre à l'accompagnante, avant l'appel, les familles qui n'ouvrent plus leurs RCS** : elles sont moins souvent jointes (58 à 60 sur 100 contre 65) et réservent moins (31 contre 42).
+      - **Prévoir une tentative d'appel de plus pour les familles au téléphone sans RCS** : 59 appels OK sur 100, contre 67.
+
+      *Lecture du 29 décembre 2026.*
