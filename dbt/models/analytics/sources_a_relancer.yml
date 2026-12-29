@@ -100,3 +100,32 @@ models:
               values: ['inactive', 'en_baisse', 'jamais_demarree']
       - name: nb_inscriptions_depuis
         description: Inscriptions arrivées entre les deux calculs.
+
+  - name: statuts_sources_jour
+    description: >
+      Le statut de chaque source, jour par jour depuis le 1er mars 2025, pour
+      comparer l'ensemble des sources entre deux dates (dashboard Sources à
+      relancer). Chaque jour est recalculé avec les règles d'aujourd'hui (macro
+      activite_sources_aux_dates) : ce n'est pas un historique enregistré, et
+      le dernier jour rend fact.activite_sources à l'identique. PMI et
+      partenaires locaux, hors sources archivées (archivage connu à ce jour
+      seulement), une ligne à partir du jour de création de la source.
+      « Inscrit moins qu'avant » est sous-détecté avant fin août 2025, faute
+      d'un an d'historique complet derrière.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['source_id', 'date_statut']
+    columns:
+      - name: date_statut
+        description: Le jour auquel le statut est calculé ; le dernier est la date du run (heure de Los Angeles, donc la veille à Paris).
+        tests:
+          - not_null
+      - name: statut
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['jamais_demarree', 'nouvelle', 'dormante', 'inactive', 'en_baisse', 'occasionnelle', 'active']
+      - name: statut_libelle
+        description: Le statut en clair, comme dans le reste du dashboard.
+      - name: nb_inscriptions_total
+        description: Inscriptions cumulées à ce jour ; la différence entre deux jours donne les inscriptions entre les deux.

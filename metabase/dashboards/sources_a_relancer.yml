@@ -40,6 +40,15 @@
 # n'est pas felicitee. Environ 2 a 3 sources par semaine au backtest
 # d'octobre-novembre 2026.
 #
+# COMPARER DEUX DATES (demande du 2026-12-29) : toutes les sources, pas
+# seulement celles a relancer, avec leur statut a deux dates choisies. Il n'y a
+# pas d'historique des statuts : analytics.statuts_sources_jour RECALCULE
+# chaque jour depuis le 1er mars 2025 avec les regles d'aujourd'hui (macro
+# activite_sources_aux_dates). Deux dates se comparent donc a regles egales,
+# mais ce n'est pas l'affichage de l'epoque si une regle a change depuis. Le
+# filtre Statut n'y est pas branche : il porte sur le statut du jour, et
+# filtrer une des deux dates seulement rendrait la comparaison ambigue.
+#
 # LES EMAILS SONT INCOMPLETS. La saisie de l'email du pro n'existe que depuis
 # aout 2026 et couvre un tiers des inscriptions : une source silencieuse depuis
 # plus longtemps n'a souvent aucun contact. Le financeur est affiche pour
@@ -51,11 +60,20 @@ description: >
   regard de leur propre rythme, qui inscrivent moins que l'an dernier, ou qui
   n'ont jamais inscrit. Avec
   l'email du dernier professionnel ayant inscrit via la source, quand il a ete
-  saisi (depuis aout 2026 seulement).
+  saisi (depuis aout 2026 seulement). En bas, le statut de toutes les sources
+  compare entre deux dates.
   Spec : metabase/dashboards/sources_a_relancer.yml
 
 collection: Claude/Sources a relancer
 database: snowflake_dw
+
+# La comparaison entre deux dates vit dans son propre onglet (demande du
+# 2026-12-29, « dans un premier temps ») : elle lit toutes les sources, pas
+# seulement celles a relancer, et ses deux filtres de date n'apparaissent que
+# la. Les filtres Financeur et Source valent pour les deux onglets.
+tabs:
+  - Sources à relancer
+  - Comparer deux dates
 
 filters:
   - slug: financeur
@@ -74,10 +92,21 @@ filters:
     display_name: Source
     type: string/=
     dimension: ANALYTICS.SOURCES_A_RELANCER.SOURCE
+  # Les deux dates de l onglet « Comparer deux dates ». Variables
+  # facultatives, sans defaut fixe (il perimerait) : vides, les cartes
+  # comparent il y a un mois au dernier calcul, et la tuile « Periode
+  # comparee » affiche les dates retenues.
+  - slug: date_1
+    display_name: Comparer du
+    type: date/single
+  - slug: date_2
+    display_name: Au
+    type: date/single
 
 cards:
 
   - name: Sources · Inactives
+    tab: Sources à relancer
     display: scalar
     row: 0
     col: 0
@@ -100,6 +129,7 @@ cards:
         [[and {{source}}]]
 
   - name: Sources · En baisse
+    tab: Sources à relancer
     display: scalar
     row: 0
     col: 8
@@ -123,6 +153,7 @@ cards:
         [[and {{source}}]]
 
   - name: Sources · Jamais demarrees
+    tab: Sources à relancer
     display: scalar
     row: 0
     col: 16
@@ -143,6 +174,7 @@ cards:
         [[and {{source}}]]
 
   - name: Titre alerte
+    tab: Sources à relancer
     display: heading
     row: 3
     col: 0
@@ -151,6 +183,7 @@ cards:
     text: Alerte du jour · sources qui viennent d'arrêter d'inscrire
 
   - name: Sources · Nouvelles sources inactives du jour
+    tab: Sources à relancer
     display: table
     row: 4
     col: 0
@@ -213,6 +246,7 @@ cards:
       order by nb_inscriptions_365j desc
 
   - name: Titre sorties
+    tab: Sources à relancer
     display: heading
     row: 8
     col: 0
@@ -223,6 +257,7 @@ cards:
   # Le nom de la carte est le titre du message Slack : c'est lui qui felicite.
   # Une phrase par ligne etait illisible (tronquee dans le tableau, 2026-11-24).
   - name: 🍾 Bravo Ines, ces sources inscrivent de nouveau grâce à toi
+    tab: Sources à relancer
     display: table
     row: 9
     col: 0
@@ -249,6 +284,7 @@ cards:
       order by source
 
   - name: Titre liste
+    tab: Sources à relancer
     display: heading
     row: 21
     col: 0
@@ -257,6 +293,7 @@ cards:
     text: Toutes les sources à relancer · cliquer un nom pour voir sa courbe
 
   - name: Sources · Liste a relancer
+    tab: Sources à relancer
     display: table
     row: 22
     col: 0
@@ -319,6 +356,7 @@ cards:
           date_creation_source
 
   - name: Titre courbe
+    tab: Sources à relancer
     display: heading
     row: 12
     col: 0
@@ -327,6 +365,7 @@ cards:
     text: Inscriptions par mois · comparées au même mois un an plus tôt
 
   - name: Sources · Inscriptions de la source par mois
+    tab: Sources à relancer
     display: combo
     row: 13
     col: 0
@@ -386,7 +425,308 @@ cards:
       group by mois
       order by mois
 
+  - name: Sources · Periode comparee
+    tab: Comparer deux dates
+    display: scalar
+    row: 0
+    col: 0
+    size_x: 8
+    size_y: 3
+    filters: [date_1, date_2]
+    description: >
+      Les deux dates comparees par les cartes de cet onglet. Sans date
+      choisie : il y a un mois, et le dernier calcul (la veille). Une date hors
+      de l'historique, qui commence le 1er mars 2025, est ramenee a sa borne ;
+      deux dates saisies a l'envers sont remises dans l'ordre.
+    visualization:
+      scalar.field: Periode
+      card.title: Période comparée
+    sql: |
+      with bornes as (
+          select min(date_statut) as premier, max(date_statut) as dernier
+          from analytics.statuts_sources_jour
+      ),
+      saisies as (
+          select
+              least(greatest(coalesce([[{{date_1}}, ]] null, dateadd(month, -1, dernier)), premier), dernier) as d1,
+              least(greatest(coalesce([[{{date_2}}, ]] null, dernier), premier), dernier) as d2
+          from bornes
+      )
+      select to_char(least(d1, d2), 'DD/MM/YYYY') || ' → ' || to_char(greatest(d1, d2), 'DD/MM/YYYY') as "Periode"
+      from saisies
+
+  - name: Sources · Entrees dans la liste
+    tab: Comparer deux dates
+    display: scalar
+    row: 0
+    col: 8
+    size_x: 8
+    size_y: 3
+    filters: [date_1, date_2, financeur, source]
+    dimensions:
+      financeur: ANALYTICS.STATUTS_SOURCES_JOUR.FINANCEUR
+      source: ANALYTICS.STATUTS_SOURCES_JOUR.SOURCE
+    description: >
+      Sources a relancer a la seconde date (n'inscrit plus, inscrit moins
+      qu'avant, n'a jamais inscrit) qui ne l'etaient pas a la premiere, y
+      compris celles creees entre les deux. Statuts recalcules jour par jour
+      avec les regles d'aujourd'hui.
+    visualization:
+      scalar.field: Entrees
+      card.title: Entrées dans la liste
+    sql: |
+      with bornes as (
+          select min(date_statut) as premier, max(date_statut) as dernier
+          from analytics.statuts_sources_jour
+      ),
+      saisies as (
+          select
+              least(greatest(coalesce([[{{date_1}}, ]] null, dateadd(month, -1, dernier)), premier), dernier) as d1,
+              least(greatest(coalesce([[{{date_2}}, ]] null, dernier), premier), dernier) as d2
+          from bornes
+      ),
+      dates as (
+          select least(d1, d2) as date_1, greatest(d1, d2) as date_2 from saisies
+      ),
+      lignes as (
+          select date_statut, source_id, statut
+          from analytics.statuts_sources_jour
+          where date_statut in (select date_1 from dates union select date_2 from dates)
+            [[and {{financeur}}]]
+            [[and {{source}}]]
+      ),
+      paires as (
+          select
+              l.source_id,
+              max(iff(l.date_statut = d.date_1, l.statut, null)) as statut_1,
+              max(iff(l.date_statut = d.date_2, l.statut, null)) as statut_2
+          from lignes as l
+          cross join dates as d
+          group by l.source_id
+      )
+      select count_if(statut_2 in ('inactive', 'en_baisse', 'jamais_demarree')
+                      and coalesce(statut_1, '') not in ('inactive', 'en_baisse', 'jamais_demarree')) as "Entrees"
+      from paires
+
+  - name: Sources · Sorties de la liste
+    tab: Comparer deux dates
+    display: scalar
+    row: 0
+    col: 16
+    size_x: 8
+    size_y: 3
+    filters: [date_1, date_2, financeur, source]
+    dimensions:
+      financeur: ANALYTICS.STATUTS_SOURCES_JOUR.FINANCEUR
+      source: ANALYTICS.STATUTS_SOURCES_JOUR.SOURCE
+    description: >
+      Sources a relancer a la premiere date qui ne le sont plus a la seconde :
+      reparties pour la plupart, mais aussi passees a « N'inscrit plus depuis
+      plus d'un an », qui sort de la liste sans etre une bonne nouvelle. La
+      liste ci-dessous dit lesquelles.
+    visualization:
+      scalar.field: Sorties
+      card.title: Sorties de la liste
+    sql: |
+      with bornes as (
+          select min(date_statut) as premier, max(date_statut) as dernier
+          from analytics.statuts_sources_jour
+      ),
+      saisies as (
+          select
+              least(greatest(coalesce([[{{date_1}}, ]] null, dateadd(month, -1, dernier)), premier), dernier) as d1,
+              least(greatest(coalesce([[{{date_2}}, ]] null, dernier), premier), dernier) as d2
+          from bornes
+      ),
+      dates as (
+          select least(d1, d2) as date_1, greatest(d1, d2) as date_2 from saisies
+      ),
+      lignes as (
+          select date_statut, source_id, statut
+          from analytics.statuts_sources_jour
+          where date_statut in (select date_1 from dates union select date_2 from dates)
+            [[and {{financeur}}]]
+            [[and {{source}}]]
+      ),
+      paires as (
+          select
+              l.source_id,
+              max(iff(l.date_statut = d.date_1, l.statut, null)) as statut_1,
+              max(iff(l.date_statut = d.date_2, l.statut, null)) as statut_2
+          from lignes as l
+          cross join dates as d
+          group by l.source_id
+      )
+      select count_if(statut_1 in ('inactive', 'en_baisse', 'jamais_demarree')
+                      and statut_2 not in ('inactive', 'en_baisse', 'jamais_demarree')) as "Sorties"
+      from paires
+
+  - name: Sources · Statuts croises entre deux dates
+    tab: Comparer deux dates
+    display: table
+    row: 3
+    col: 0
+    size_x: 24
+    size_y: 6
+    filters: [date_1, date_2, financeur, source]
+    dimensions:
+      financeur: ANALYTICS.STATUTS_SOURCES_JOUR.FINANCEUR
+      source: ANALYTICS.STATUTS_SOURCES_JOUR.SOURCE
+    description: >
+      Toutes les sources, PMI et partenaires locaux hors archivees : en ligne
+      leur statut a la premiere date, en colonne a la seconde. La diagonale
+      compte les sources restees dans le meme statut, le reste celles qui ont
+      change. Les cases vides valent 0. Chaque jour est recalcule avec les
+      regles d'aujourd'hui : deux dates se comparent toujours a regles egales.
+      Avant fin aout 2025, « Inscrit moins qu'avant » est sous-detecte, faute
+      d'un an d'historique complet derriere.
+    card_settings:
+      card.title: Statuts croisés des deux dates
+    sql: |
+      with bornes as (
+          select min(date_statut) as premier, max(date_statut) as dernier
+          from analytics.statuts_sources_jour
+      ),
+      saisies as (
+          select
+              least(greatest(coalesce([[{{date_1}}, ]] null, dateadd(month, -1, dernier)), premier), dernier) as d1,
+              least(greatest(coalesce([[{{date_2}}, ]] null, dernier), premier), dernier) as d2
+          from bornes
+      ),
+      dates as (
+          select least(d1, d2) as date_1, greatest(d1, d2) as date_2 from saisies
+      ),
+      lignes as (
+          select date_statut, source_id, statut, statut_libelle
+          from analytics.statuts_sources_jour
+          where date_statut in (select date_1 from dates union select date_2 from dates)
+            [[and {{financeur}}]]
+            [[and {{source}}]]
+      ),
+      paires as (
+          select
+              l.source_id,
+              coalesce(max(iff(l.date_statut = d.date_1, l.statut, null)), 'pas_creee') as statut_1,
+              coalesce(max(iff(l.date_statut = d.date_1, l.statut_libelle, null)), 'Pas encore créée') as libelle_1,
+              max(iff(l.date_statut = d.date_2, l.statut, null)) as statut_2
+          from lignes as l
+          cross join dates as d
+          group by l.source_id
+      ),
+      -- ordre des statuts : la liste a relancer d'abord, comme ailleurs
+      croise as (
+          select
+              decode(statut_1, 'inactive', 1, 'en_baisse', 2, 'jamais_demarree', 3, 'nouvelle', 4,
+                     'occasionnelle', 5, 'active', 6, 'dormante', 7, 8) as ordre,
+              libelle_1,
+              statut_2
+          from paires
+          union all
+          -- ligne de total : le nombre de sources dans chaque statut a la 2de date
+          select 9, 'Total à la 2de date', statut_2 from paires
+      )
+      select
+          libelle_1                                               as "Statut à la 1re date",
+          nullif(count_if(statut_2 = 'inactive'), 0)              as "N'inscrit plus",
+          nullif(count_if(statut_2 = 'en_baisse'), 0)             as "Inscrit moins",
+          nullif(count_if(statut_2 = 'jamais_demarree'), 0)       as "Jamais inscrit",
+          nullif(count_if(statut_2 = 'nouvelle'), 0)              as "Nouvelle",
+          nullif(count_if(statut_2 = 'occasionnelle'), 0)         as "Rarement",
+          nullif(count_if(statut_2 = 'active'), 0)                as "Normalement",
+          nullif(count_if(statut_2 = 'dormante'), 0)              as "Muette depuis 1 an",
+          count(*)                                                as "Total"
+      from croise
+      group by ordre, libelle_1
+      order by ordre
+
+  - name: Sources · Statut de chaque source entre deux dates
+    tab: Comparer deux dates
+    display: table
+    row: 9
+    col: 0
+    size_x: 24
+    size_y: 10
+    filters: [date_1, date_2, financeur, source]
+    dimensions:
+      financeur: ANALYTICS.STATUTS_SOURCES_JOUR.FINANCEUR
+      source: ANALYTICS.STATUTS_SOURCES_JOUR.SOURCE
+    description: >
+      Une ligne par source, PMI et partenaires locaux hors archivees, avec son
+      statut aux deux dates. En tete celles qui entrent dans la liste a
+      relancer, puis celles qui en sortent, puis les autres changements, enfin
+      les sources inchangees. Les inscriptions et le silence sont ceux de la
+      seconde date. Le filtre Statut du dashboard ne s'y applique pas : il
+      porte sur le statut du jour. La courbe d'une source est dans le premier
+      onglet : choisir la source dans le filtre Source.
+    card_settings:
+      card.title: Statut de chaque source
+    sql: |
+      with bornes as (
+          select min(date_statut) as premier, max(date_statut) as dernier
+          from analytics.statuts_sources_jour
+      ),
+      saisies as (
+          select
+              least(greatest(coalesce([[{{date_1}}, ]] null, dateadd(month, -1, dernier)), premier), dernier) as d1,
+              least(greatest(coalesce([[{{date_2}}, ]] null, dernier), premier), dernier) as d2
+          from bornes
+      ),
+      dates as (
+          select least(d1, d2) as date_1, greatest(d1, d2) as date_2 from saisies
+      ),
+      lignes as (
+          select date_statut, source_id, source, financeur, statut, statut_libelle,
+                 nb_inscriptions_total, date_derniere_inscription, jours_sans_inscription
+          from analytics.statuts_sources_jour
+          where date_statut in (select date_1 from dates union select date_2 from dates)
+            [[and {{financeur}}]]
+            [[and {{source}}]]
+      ),
+      paires as (
+          select
+              l.source_id,
+              max(l.source)                                                         as source,
+              max(l.financeur)                                                      as financeur,
+              max(iff(l.date_statut = d.date_1, l.statut, null))                    as statut_1,
+              max(iff(l.date_statut = d.date_1, l.statut_libelle, null))            as libelle_1,
+              max(iff(l.date_statut = d.date_2, l.statut, null))                    as statut_2,
+              max(iff(l.date_statut = d.date_2, l.statut_libelle, null))            as libelle_2,
+              max(iff(l.date_statut = d.date_1, l.nb_inscriptions_total, null))     as total_1,
+              max(iff(l.date_statut = d.date_2, l.nb_inscriptions_total, null))     as total_2,
+              max(iff(l.date_statut = d.date_2, l.date_derniere_inscription, null)) as derniere_2,
+              max(iff(l.date_statut = d.date_2, l.jours_sans_inscription, null))    as jours_2
+          from lignes as l
+          cross join dates as d
+          group by l.source_id
+      ),
+      evolutions as (
+          select
+              *,
+              statut_1 in ('inactive', 'en_baisse', 'jamais_demarree') as a_relancer_1,
+              statut_2 in ('inactive', 'en_baisse', 'jamais_demarree') as a_relancer_2,
+              case
+                  when a_relancer_2 and not coalesce(a_relancer_1, false) then 1
+                  when a_relancer_1 and not a_relancer_2                  then 2
+                  when not equal_null(statut_1, statut_2)                 then 3
+                  else 4
+              end as ordre
+          from paires
+      )
+      select
+          decode(ordre, 1, 'Entre dans la liste', 2, 'Sort de la liste',
+                        3, 'Change de statut', 'Inchangé')  as "Évolution",
+          source                                            as "Source",
+          coalesce(libelle_1, 'Pas encore créée')           as "Statut à la 1re date",
+          libelle_2                                         as "Statut à la 2de date",
+          total_2 - coalesce(total_1, 0)                    as "Inscriptions entre les deux",
+          derniere_2                                        as "Dernière inscription",
+          jours_2                                           as "Jours sans inscription",
+          financeur                                         as "Financeur"
+      from evolutions
+      order by ordre, "Inscriptions entre les deux" desc, source
+
   - name: Note methode
+    tab: Sources à relancer
     display: text
     row: 32
     col: 0
@@ -401,3 +741,13 @@ cards:
       **Juger un silence** — *Silence record* : plus long que tout écart passé entre deux jours d'inscription. *Inscrits à la même période l'an dernier* : non nul, le silence n'est pas saisonnier. Attention aux sources qui inscrivent par lots une fois par an : la courbe le montre, pas les colonnes.
 
       **Périmètre** — PMI et partenaires locaux seulement, hors CAF. Hors réinscriptions, enfants supprimés, sources de test et bouche-à-oreille. Les sources muettes depuis plus d'un an n'y sont pas : c'est une reprise de partenariat, pas une relance. Première inscription connue des sources antérieures à 2024 : février 2024, date de reprise de l'historique. Règles : `fact.activite_sources` dans dbt.
+
+  - name: Note comparaison
+    tab: Comparer deux dates
+    display: text
+    row: 19
+    col: 0
+    size_x: 24
+    size_y: 3
+    text: |
+      **Comment lire** — chaque jour depuis le 1er mars 2025 est recalculé avec les règles d'aujourd'hui : deux dates se comparent à règles égales, mais ce n'est pas forcément ce que le dashboard affichait ce jour-là. *Inscrit moins qu'avant* est sous-détecté avant fin août 2025. Sources archivées exclues, l'archivage n'étant connu qu'à ce jour. Le filtre Statut ne s'applique pas ici.

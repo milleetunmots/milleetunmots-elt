@@ -108,6 +108,20 @@ Metabase n'affiche le champ que sur les onglets où une carte le lit. Un
 `generator(rowcount => ...)` Snowflake exige une constante : générer large et
 borner par `where seq <= {{mois}}`. Voir l'onglet 2 de `accompagnantes_v2.yml`.
 
+**Une date se déclare aussi sans `dimension`, en `type: date/single`.** C'est
+une variable **facultative et sans défaut** : un défaut fixe périmerait. La
+carte l'écrit dans une section optionnelle et retombe sur sa propre date
+relative quand le champ est vide :
+
+```sql
+coalesce([[{{date_1}}, ]] null, dateadd(month, -1, current_date))
+```
+
+Le `null` du milieu n'est pas décoratif : Snowflake refuse un `coalesce` à un
+seul argument. Afficher quelque part les dates effectivement retenues (une
+tuile suffit), le lecteur ne voit sinon qu’un champ vide. Voir
+l’onglet « Comparer deux dates » de `sources_a_relancer.yml`.
+
 **Un filtre peut porter sur des cartes qui lisent des tables différentes.** Sa
 `dimension` vaut par défaut pour toutes les cartes ; une carte qui lit une
 autre table la surcharge :

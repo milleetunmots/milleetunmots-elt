@@ -211,8 +211,13 @@ def compile_mbql(noeud, champs, tables):
 
 
 def est_variable(filtre):
-    """Un filtre sans `dimension` est une variable numerique, pas un field filter."""
+    """Un filtre sans `dimension` est une variable (nombre ou date), pas un field filter."""
     return "dimension" not in filtre
+
+
+def est_date(filtre):
+    """Une variable de date (`type: date/single`) ; sinon une variable numerique."""
+    return filtre.get("type", "").startswith("date/")
 
 
 def dimension_carte(spec, carte, slug):
@@ -237,6 +242,19 @@ def tags_modele(spec, carte, champs):
     tags = {}
     for slug in carte.get("filters", []):
         filtre = next(f for f in spec["filters"] if f["slug"] == slug)
+        if est_variable(filtre) and est_date(filtre):
+            # Une date (« Date 1 ») est une variable facultative, sans valeur
+            # par defaut fixe -- elle perimerait. La carte l'ecrit dans une
+            # section optionnelle, [[{{slug}}, ]], et retombe sur sa propre
+            # date par defaut (relative) quand le champ est vide.
+            tags[slug] = {
+                "id": hashlib.md5(slug.encode()).hexdigest(),
+                "name": slug,
+                "display-name": filtre["display_name"],
+                "type": "date",
+                "required": False,
+            }
+            continue
         if est_variable(filtre):
             # Un parametre numerique (« nombre de mois ») n'est pas un field
             # filter : c'est une variable que Metabase recopie telle quelle
@@ -357,7 +375,9 @@ def affiche_plan(plan, spec):
     if plan["tabs"]:
         print("Onglets     %s" % ", ".join(plan["tabs"]))
     for filtre in spec.get("filters", []):
-        if est_variable(filtre):
+        if est_variable(filtre) and est_date(filtre):
+            print("Parametre   %s (date, facultative)" % filtre["display_name"])
+        elif est_variable(filtre):
             print("Parametre   %s = %s par defaut" % (filtre["display_name"], filtre["default"]))
         else:
             print("Filtre      %s -> %s" % (filtre["display_name"], filtre["dimension"]))
@@ -424,7 +444,9 @@ def applique(spec, mb, collection_id, base_id, champs, connues, tables):
         param = {"id": hashlib.md5(f["slug"].encode()).hexdigest()[:8], "slug": f["slug"],
                  "name": f["display_name"], "type": f.get("type", "string/="),
                  "sectionId": "string"}
-        if est_variable(f):
+        if est_variable(f) and est_date(f):
+            param.update({"type": "date/single", "sectionId": "date"})
+        elif est_variable(f):
             param.update({"type": "number/=", "sectionId": "number", "default": [f["default"]]})
         parametres.append(param)
     variables = {f["slug"] for f in spec.get("filters", []) if est_variable(f)}
