@@ -64,7 +64,10 @@
 # pas toucher la page validee) : 2 a 5 puces, UNIQUEMENT ce qui est actionnable
 # (« focalise toi sur ce qui est actionnable », meme jour) : l'action en gras,
 # le chiffre qui la justifie derriere. Pas de constat sans action. TEXTE FIGE, date en pied : a relire quand les chiffres bougent. Le plus
-# fragile est C (echecs RCS de decembre, 9 a 14 sur 100 contre 4 en SMS, surtout
+# fragile est C : d'apres l'utilisateur (2026-12-29), les statuts manquants venaient
+# d'un bug cote 1001 mots, en cours de reglement -- les « sans accuse » ont bien
+# disparu le 10 decembre, les « non recu » pas encore au 28. A relire en janvier.
+# (echecs RCS de decembre, 9 a 14 sur 100 contre 4 en SMS, surtout
 # « incident chez l'operateur », deux fois plus sur les textes longs) : une partie
 # etait cachee dans les « sans accuse » jusqu'au correctif de debut decembre, la
 # part nouvelle n'est pas etablie. Chiffres des blocs A et C absents des cartes :
@@ -543,7 +546,7 @@ cards:
       **Ce qu'on peut faire**
 
       - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 parent sur 7) : avec le RCS, ils prennent moins de rendez-vous (26 sur 100 contre 36).
-      - **Signaler à l'équipe de l'application et à Spot-Hit les RCS non reçus** : environ 1 sur 10 depuis décembre, contre 1 SMS sur 25.
+      - **Vérifier en janvier que les RCS non reçus baissent** : le bug qui perdait les statuts est corrigé depuis le 10 décembre, mais environ 1 RCS sur 10 reste déclaré non reçu, contre 1 SMS sur 25.
       - **Faire découvrir l'appli vidéo pendant l'appel** : 7 familles sur 10 n'ont lancé aucune des vidéos reçues (onglet E).
       - **Travailler le contenu des messages plutôt que le canal** : quand il arrive, le RCS fait réagir autant que le SMS, pas plus.
 
@@ -1588,17 +1591,69 @@ cards:
       group by 1
       order by 2 desc
 
-  - name: "Ce qu'on en retient C"
+
+  - name: "Titre C Et les SMS ?"
     tab: C · Réception
-    display: text
+    display: heading
     row: 34
     col: 0
     size_x: 24
+    size_y: 1
+    text: "Et les SMS ?"
+
+  - name: "RCS v2 · Devenir des SMS par mois"
+    tab: C · Réception
+    display: bar
+    row: 35
+    col: 0
+    size_x: 24
     size_y: 7
+    description: >
+      Ce que deviennent les SMS du programme, mois par mois. Un SMS n'a pas
+      d'accusé de lecture : Reçu = accusé de réception revenu ; Sans nouvelles =
+      parti, aucun accusé revenu ; Non reçu = échec déclaré. Les accusés des SMS se
+      perdaient déjà avant le RCS. Le mois en cours est tracé, encore incomplet.
+    visualization:
+      card.title: "C13 · Que devient un SMS ?"
+      graph.dimensions: [Mois, Devenir]
+      graph.metrics: [SMS]
+      graph.x_axis.scale: timeseries
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "part des SMS"
+      stackable.stack_type: normalized
+      series_settings:
+        Reçu:
+          color: "#509EE3"
+        Sans accusé:
+          color: "#C9CED3"
+          title: Sans nouvelles
+        Non reçu:
+          color: "#ED6E6E"
+    filters: [periode]
+    dimensions:
+      periode: ANALYTICS.MESSAGES_RCS_SMS.DATE_ENVOI
+    sql: |
+      select mois_envoi as "Mois",
+             issue      as "Devenir",
+             count(*)   as "SMS"
+      from analytics.messages_rcs_sms
+      where not is_rcs
+        [[and {{periode}}]]
+      group by 1, 2
+      order by 1, case issue when 'Reçu' then 1 when 'Sans accusé' then 2 else 3 end
+
+  - name: "Ce qu'on en retient C"
+    tab: C · Réception
+    display: text
+    row: 42
+    col: 0
+    size_x: 24
+    size_y: 8
     text: |
       **Ce qu'on peut faire**
 
-      - **Signaler les RCS non reçus à l'équipe de l'application et à Spot-Hit** : 9 à 14 sur 100 depuis décembre, contre 4 SMS sur 100, surtout pour « incident chez l'opérateur ».
+      - **Vérifier en janvier que les RCS non reçus baissent** : le bug qui perdait les statuts est corrigé depuis le 10 décembre (« sans nouvelles » : de 4 sur 10 à 1 sur 100). Au 28 décembre, 8 à 17 RCS sur 100 restent déclarés non reçus chaque jour, contre 4 SMS sur 100, surtout pour « incident chez l'opérateur ».
+      - **Faire corriger aussi les accusés perdus des SMS** : le sujet existait avant le RCS. En 2025, 5 à 6 SMS sur 10 restaient sans nouvelles ; il en reste 1 sur 10 en décembre 2026, alors que les RCS sont à 1 sur 100.
       - **Renvoyer les textes longs en SMS en attendant** : passés en RCS le 3 décembre, 14 sur 100 ne sont pas reçus, deux fois plus que les textes courts.
       - **Faire vérifier le SMS de remplacement des petits envois** : en décembre, il ne part que dans les envois de plus de 2 000 messages (24 sur 100). Dans les autres, 11 à 15 RCS sur 100 restent non reçus, sans SMS à la place.
       - **Écrire directement en SMS aux parents dont le téléphone n'accepte pas le RCS** (1 sur 7, connus par le tableau des téléphones) : plus de la moitié de leurs RCS ne sont pas reçus.
@@ -2048,8 +2103,10 @@ cards:
     size_x: 12
     size_y: 7
     description: >
-      Pour 1 000 RCS avec vidéo : combien sont ouverts, combien sont suivis d'une
-      vidéo lancée dans les 7 jours, combien d'une vidéo vue au moins à moitié.
+      Pour 1 000 RCS avec vidéo : combien sont ouverts, combien de liens sont suivis
+      jusqu'à l'appli vidéo dans les 7 jours (c'est le clic), combien de vidéos sont
+      lancées, combien vues au moins à moitié. Les simples chargements du lien ne
+      sont pas comptés : la messagerie charge l'aperçu toute seule.
       Seulement les parents dont le téléphone dit si le message est lu. Depuis le 13
       juillet 2026.
     visualization:
@@ -2069,6 +2126,7 @@ cards:
       with total as (
           select count(*)                            as n,
                  count_if(issue = 'Ouvert')          as ouverts,
+                 count_if(is_page_video_ouverte)     as pages,
                  count_if(is_video_lancee)           as lancees,
                  count_if(is_video_vue_moitie)       as moitie
           from analytics.rcs_messages_detail
@@ -2082,9 +2140,11 @@ cards:
       union all
       select 'Ouverts', round(1000 * ouverts / n), 2 from total
       union all
-      select 'Vidéo lancée', round(1000 * lancees / n), 3 from total
+      select 'Lien suivi', round(1000 * pages / n), 3 from total
       union all
-      select 'Vue à moitié', round(1000 * moitie / n), 4 from total
+      select 'Vidéo lancée', round(1000 * lancees / n), 4 from total
+      union all
+      select 'Vue à moitié', round(1000 * moitie / n), 5 from total
       order by 3
 
   - name: "RCS v2 · Videos selon la lecture"
@@ -2124,10 +2184,57 @@ cards:
       group by 1
       order by 1
 
+  - name: "RCS v2 · Familles et videos"
+    tab: E · Réactions
+    display: bar
+    row: 8
+    col: 0
+    size_x: 24
+    size_y: 7
+    description: >
+      Familles ayant reçu au moins 10 messages avec vidéo, SMS ou RCS, selon ce
+      qu'elles en ont fait dans les 7 jours suivant chaque message. Lien suivi :
+      l'appli vidéo s'est ouverte. Une vidéo regardée plus tard, ou sur YouTube
+      (1 message vidéo sur 5), n'est pas comptée. Depuis le 13 juillet 2026.
+    visualization:
+      card.title: "E5 · Ce que les familles font des vidéos"
+      graph.dimensions: ["Famille"]
+      graph.metrics: ["Familles sur 100"]
+      graph.x_axis.scale: ordinal
+      graph.x_axis.title_text: ""
+      graph.y_axis.title_text: "familles sur 100"
+      graph.y_axis.min: 0
+      graph.show_values: true
+      series_settings:
+        "Familles sur 100":
+          color: "#509EE3"
+    filters: [periode]
+    sql: |
+      with familles as (
+          select family_id,
+                 count_if(is_page_video_ouverte) as pages,
+                 count_if(is_video_lancee)       as lancees
+          from analytics.rcs_messages_detail
+          where is_message_video
+            and is_recul_video_complet
+            [[and {{periode}}]]
+          group by 1
+          having count(*) >= 10
+      )
+      select case when pages = 0 then 'Lien jamais suivi'
+                  when lancees = 0 then 'Lien suivi, aucune vidéo lancée'
+                  when lancees <= 2 then '1 ou 2 vidéos lancées'
+                  else '3 vidéos lancées ou plus' end as "Famille",
+             round(100.0 * ratio_to_report(count(*)) over ()) as "Familles sur 100",
+             count(*) as "Familles"
+      from familles
+      group by 1
+      order by min(case when pages = 0 then 1 when lancees = 0 then 2 when lancees <= 2 then 3 else 4 end)
+
   - name: "RCS v2 · Videos les plus lancees"
     tab: E · Réactions
     display: table
-    row: 8
+    row: 15
     col: 0
     size_x: 24
     size_y: 7
@@ -2145,6 +2252,7 @@ cards:
              contenu_module as "Module",
              contenu_age as "Âge des enfants",
              count(*) as "RCS envoyés",
+             round(1000 * count_if(is_page_video_ouverte) / count(*)) as "Liens suivis pour 1 000",
              round(1000 * count_if(is_video_lancee) / count(*)) as "Lancées pour 1 000",
              round(100.0 * count_if(telephone_rang = 1 and issue = 'Ouvert')
                    / nullif(count_if(telephone_rang = 1), 0)) as "% ouverts"
@@ -2155,12 +2263,12 @@ cards:
         [[and {{periode}}]]
       group by contenu_id, 1, 2, 3
       having count(*) >= 200
-      order by 5 desc
+      order by 6 desc
 
   - name: "Titre E Les rendez-vous"
     tab: E · Réactions
     display: heading
-    row: 15
+    row: 22
     col: 0
     size_x: 24
     size_y: 1
@@ -2169,7 +2277,7 @@ cards:
   - name: "RCS v2 · Rendez-vous par session"
     tab: E · Réactions
     display: bar
-    row: 16
+    row: 23
     col: 0
     size_x: 24
     size_y: 7
@@ -2207,7 +2315,7 @@ cards:
   - name: "Titre E Les réponses et les demandes d'arrêt"
     tab: E · Réactions
     display: heading
-    row: 23
+    row: 30
     col: 0
     size_x: 24
     size_y: 1
@@ -2216,7 +2324,7 @@ cards:
   - name: "RCS v2 · Reponses, un an plus tot"
     tab: E · Réactions
     display: bar
-    row: 24
+    row: 31
     col: 0
     size_x: 12
     size_y: 7
@@ -2254,7 +2362,7 @@ cards:
   - name: "RCS v2 · Reponses selon le fil"
     tab: E · Réactions
     display: bar
-    row: 24
+    row: 31
     col: 12
     size_x: 12
     size_y: 7
@@ -2291,7 +2399,7 @@ cards:
   - name: "RCS v2 · Parents qui repondent"
     tab: E · Réactions
     display: bar
-    row: 31
+    row: 38
     col: 0
     size_x: 12
     size_y: 7
@@ -2324,7 +2432,7 @@ cards:
   - name: "RCS v2 · Demandes d'arret"
     tab: E · Réactions
     display: bar
-    row: 31
+    row: 38
     col: 12
     size_x: 12
     size_y: 7
@@ -2358,7 +2466,7 @@ cards:
   - name: "Ce qu'on en retient E"
     tab: E · Réactions
     display: text
-    row: 38
+    row: 45
     col: 0
     size_x: 24
     size_y: 7

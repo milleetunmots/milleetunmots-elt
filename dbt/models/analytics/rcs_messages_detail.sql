@@ -97,6 +97,7 @@ videos as (
             when ages.age_median < 36 then '30-35 mois'
             when ages.age_median >= 36 then '36 mois et +'
         end                                       as contenu_age,
+        messages_videos.is_appli_ouverte_7j,
         messages_videos.is_video_lancee_7j,
         messages_videos.is_video_vue_moitie_7j,
         messages_videos.is_recul_complet
@@ -161,6 +162,12 @@ select
     videos.contenu_module,
     videos.contenu_age,
     coalesce(videos.is_recul_complet, false)                    as is_recul_video_complet,
+    -- le lien a ete suivi jusqu'a l'appli video (session creee dans les 7 jours) :
+    -- c'est le compte de clics fiable. Les visites du lien ne le sont pas, la
+    -- messagerie charge l'apercu toute seule (303 SMS sur 1 000 visites dans les
+    -- 2 minutes). Controle du 2026-12-29 : en SMS, visites tardives (117 pour
+    -- 1 000) et pages ouvertes (114) coincident.
+    coalesce(videos.is_appli_ouverte_7j, false)                 as is_page_video_ouverte,
     coalesce(videos.is_video_lancee_7j, false)                  as is_video_lancee,
     coalesce(videos.is_video_vue_moitie_7j, false)              as is_video_vue_moitie
 from messages
